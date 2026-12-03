@@ -43,7 +43,7 @@ export function PropertyCard({ property, onClick, role, onEdit, onDelete, visibl
     >
       {/* Admin actions */}
       {/* Actions row — PDF + admin buttons on one line */}
-      {(isAdmin || onTogglePdf) && (
+      {(onEdit || onDelete || onTogglePdf) && (
         <div className="flex items-center justify-end gap-1 mb-2">
           {onTogglePdf && (
             <button
@@ -55,22 +55,23 @@ export function PropertyCard({ property, onClick, role, onEdit, onDelete, visibl
               {pdfSelected ? <FileCheck className="w-4 h-4" strokeWidth={1.5} /> : <FilePlus className="w-4 h-4" strokeWidth={1.5} />}
             </button>
           )}
-          {isAdmin && (
+          {/* Cada botón aparece solo si el rol tiene ese permiso (el padre pasa o no el handler). */}
+          {(onEdit || onDelete) && (
             <>
-              <button
-                onClick={(e) => { e.stopPropagation(); onEdit?.(property) }}
+              {onEdit && <button
+                onClick={(e) => { e.stopPropagation(); onEdit(property) }}
                 className="p-1.5 rounded-[var(--radius-sm)] text-text-secondary hover:text-orange hover:bg-orange/10 transition-colors cursor-pointer"
                 title="Editar"
               >
                 <Pencil className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); onDelete?.(property) }}
+              </button>}
+              {onDelete && <button
+                onClick={(e) => { e.stopPropagation(); onDelete(property) }}
                 className="p-1.5 rounded-[var(--radius-sm)] text-text-secondary hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                 title="Eliminar"
               >
                 <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-              </button>
+              </button>}
             </>
           )}
         </div>

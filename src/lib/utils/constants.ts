@@ -54,3 +54,19 @@ export const BASE_KIBAH_LINK_DRIVE_DESARROLLO = 'Link Drive Desarrollo'
 export const BASE_KIBAH_LINK_DRIVE_UNIDAD = 'Link Drive Unidad'
 /** Respaldo de los links de Drive que tenían las unidades antes de borrarlas (sql/009). */
 export const RESPALDO_LINKS_DRIVE_TABLE = 'respaldo_links_drive_unidades_20261117'
+
+// Historial de cambios de propiedades (sql/011)
+export const HISTORIAL_TABLE = 'historial_propiedades'
+export const HISTORIAL_ACCION = {
+  CREAR: 'crear',
+  EDITAR: 'editar',
+  ELIMINAR: 'eliminar',
+  IMPORTAR_PDF: 'importar_pdf',
+} as const
+export const HISTORIAL_PER_PAGE = 20
+/** Columnas que cambian solas en cada guardado: no cuentan como "cambio". */
+export const HISTORIAL_COLUMNAS_IGNORADAS = ['Fecha de Actualización'] as const
+
+// Permisos de propiedades (mismas llaves que types/roles.ts)
+export const PERMISO_PROPIEDADES_EDIT = 'propiedades.edit'
+export const PERMISO_PROPIEDADES_DELETE = 'propiedades.delete'

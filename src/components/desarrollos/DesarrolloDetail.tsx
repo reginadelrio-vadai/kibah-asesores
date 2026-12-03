@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { X, Pencil, Trash2, MapPin, Ruler, Bed, Bath, Car, Warehouse, Sparkles, FileUp, FolderOpen } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import type { Desarrollo } from '@/types/desarrollo'
-import { DISPONIBILIDAD_COLORS } from '@/lib/utils/constants'
+import { DISPONIBILIDAD_COLORS, PERMISO_PROPIEDADES_EDIT } from '@/lib/utils/constants'
+import { DesarrolloHistorial } from './DesarrolloHistorial'
 import { toTitleCase } from '@/lib/utils/format'
 import { DesarrolloUnidades } from './DesarrolloUnidades'
 import { UnidadesPdfModal } from './unidades-pdf/UnidadesPdfModal'
@@ -76,6 +77,11 @@ export function DesarrolloDetail({ desarrollo, onClose, onEdit, onDelete }: Desa
   const { can, loading: permsLoading } = usePermissions()
   // Subir unidades crea y actualiza propiedades: requiere ambos permisos y la liga "Nombre Kibah".
   const canUploadPdf = !permsLoading && !!desarrollo.nombre_kibah?.trim() && can('propiedades.create') && can('propiedades.edit')
+
+  // El historial muestra valores de todas las columnas: mismo permiso que editar propiedades.
+  const canSeeHistorial = !permsLoading && can(PERMISO_PROPIEDADES_EDIT)
+  const [historialVersion, setHistorialVersion] = useState(0)
+  const bumpHistorial = useCallback(() => setHistorialVersion((v) => v + 1), [])
 
   const images = [desarrollo.imagen_principal, desarrollo.imagen_1, desarrollo.imagen_2, desarrollo.imagen_3]
     .filter((url): url is string => !!url && url.trim().length > 1)
@@ -183,7 +189,9 @@ export function DesarrolloDetail({ desarrollo, onClose, onEdit, onDelete }: Desa
             <Field label="Tipo Preventa" value={toTitleCase(desarrollo.tipo_preventa)} />
           </Section>
 
-          <DesarrolloUnidades key={unidadesKey} desarrolloId={desarrollo.id} onUnidadDetailChange={handleUnidadDetailChange} />
+          <DesarrolloUnidades key={unidadesKey} desarrolloId={desarrollo.id} onUnidadDetailChange={handleUnidadDetailChange} onChanged={bumpHistorial} />
+
+          {canSeeHistorial && <DesarrolloHistorial desarrolloId={desarrollo.id} version={historialVersion} />}
 
           <Section title="Ubicación">
             <Field label="Dirección (sin número)" value={desarrollo.direccion} />
@@ -249,7 +257,7 @@ export function DesarrolloDetail({ desarrollo, onClose, onEdit, onDelete }: Desa
             opcionesLink={opcionesLinkDesarrollo(desarrollo)}
             canEditDesarrollo={can('desarrollos.edit')}
             onClose={() => setPdfOpen(false)}
-            onImported={() => setUnidadesKey((k) => k + 1)}
+            onImported={() => { setUnidadesKey((k) => k + 1); bumpHistorial() }}
           />
         </div>,
         document.body

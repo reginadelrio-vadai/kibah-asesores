@@ -1,36 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { updatePropertySchema } from '@/lib/validations/property'
 import * as propertyService from '@/lib/services/property-service'
+import { requirePermission, isAuthError } from '@/lib/auth/permissions'
+import { PERMISO_PROPIEDADES_DELETE, PERMISO_PROPIEDADES_EDIT } from '@/lib/utils/constants'
 
-async function verifyAdmin() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Unauthorized', status: 401 }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile || profile.role !== 'admin') return { error: 'Forbidden', status: 403 }
-
-  return { user }
-}
-
+/** Editar: cualquier rol con "propiedades.edit" (admin siempre). Cada cambio queda en el historial. */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await verifyAdmin()
-  if ('error' in auth) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status })
-  }
+  const auth = await requirePermission(PERMISO_PROPIEDADES_EDIT)
+  if (isAuthError(auth)) return auth
 
   const { id } = await params
   const numericId = parseInt(id, 10)
@@ -41,7 +22,7 @@ export async function PUT(
   try {
     const body = await request.json()
     const validated = updatePropertySchema.parse(body)
-    const property = await propertyService.updateProperty(numericId, validated)
+    const property = await propertyService.updateProperty(numericId, validated, auth.userId)
     return NextResponse.json({ data: property })
   } catch (err) {
     if (err instanceof ZodError) {
@@ -56,14 +37,13 @@ export async function PUT(
   }
 }
 
+/** Eliminar: cualquier rol con "propiedades.delete" (admin siempre). Se guarda quién y un respaldo de la fila. */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await verifyAdmin()
-  if ('error' in auth) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status })
-  }
+  const auth = await requirePermission(PERMISO_PROPIEDADES_DELETE)
+  if (isAuthError(auth)) return auth
 
   const { id } = await params
   const numericId = parseInt(id, 10)
@@ -72,7 +52,7 @@ export async function DELETE(
   }
 
   try {
-    await propertyService.deleteProperty(numericId)
+    await propertyService.deleteProperty(numericId, auth.userId)
     return new NextResponse(null, { status: 204 })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error deleting property'

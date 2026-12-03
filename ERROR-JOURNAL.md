@@ -54,3 +54,15 @@
 - **Causa:** No es de código: corriendo el mismo build otra vez sin cambios pasa. Todo indica que es la caché de `.next` en Windows (archivos bloqueados o un `next dev` abierto al mismo tiempo escribiendo en `.next`). No se confirmó la causa exacta.
 - **Fix:** Volver a correr `npm run build`. Si se repite, cerrar `next dev` y borrar `.next` antes de compilar.
 - **Regla:** Si el build compila pero falla en "Collecting page data" con rutas que no cambiaron, reintentar antes de buscar un bug.
+
+## 10. ESLint rechaza leer un ref en el render y `setState` dentro de un efecto (2026-12-03)
+- **Error:** Al agregar la edición directa de una unidad en `DesarrolloUnidadDetail.tsx`, ESLint marcó `react-hooks/refs` ("Cannot access refs during render") y luego `react-hooks/set-state-in-effect`. `tsc` no lo detecta.
+- **Causa:** Se usó `ref.current` para decidir qué pintar y un `useEffect` que solo copiaba un valor a otro estado (`setEditing(property)`).
+- **Fix:** Guardar la bandera en `useState` y calcular el valor en el render (`const formProperty = editing ?? (directEdit && canEdit ? property : null)`). El ref quedó solo para leerse dentro de un handler.
+- **Regla:** Lo que decide el render va en estado o se deriva en el render; los refs solo se leen en handlers y efectos. Correr `npx eslint` sobre los archivos tocados además de `tsc`, antes del build.
+
+## 11. Edit pegó dos palabras al terminar el texto en espacio (2026-12-03)
+- **Error:** Dos ediciones dejaron código roto: `toast &&<Toast` (compiló por suerte) y `<thclassName=...` en `PropertyTable.tsx` (error de sintaxis que detectó `tsc`).
+- **Causa:** El texto de reemplazo terminaba en un espacio y ese espacio final se perdió al aplicar la edición.
+- **Fix:** Corregir el espacio a mano y volver a correr `tsc`.
+- **Regla:** No cortar un reemplazo justo en un espacio: terminarlo en un carácter visible (incluir la palabra siguiente). Correr `npx tsc --noEmit` después de cada tanda de ediciones, no solo al final.

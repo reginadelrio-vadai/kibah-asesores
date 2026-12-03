@@ -183,6 +183,14 @@ export async function insertProperty(
   return data as Property
 }
 
+/** Fila tal cual está en base_kibah (columnas originales), para comparar o respaldar antes de escribir. */
+export async function getPropertyRow(id: number): Promise<Record<string, unknown> | null> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.from('base_kibah').select('*').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as Record<string, unknown> | null) ?? null
+}
+
 export async function updateProperty(
   id: number,
   dbData: Record<string, unknown>

@@ -230,7 +230,7 @@ export function PropertyDetail({ property, role, onClose, onEdit, onDelete, visi
                 Drive
               </a>
             )}
-            {isAdmin && onEdit && (
+            {onEdit && (
               <button
                 onClick={() => { onClose(); onEdit(property) }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary
@@ -240,7 +240,7 @@ export function PropertyDetail({ property, role, onClose, onEdit, onDelete, visi
                 Editar
               </button>
             )}
-            {isAdmin && onDelete && (
+            {onDelete && (
               <button
                 onClick={() => { onClose(); onDelete(property) }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary

@@ -273,8 +273,8 @@ export function PropiedadesView({ role }: { role: UserRole }) {
           property={selectedProperty}
           role={role}
           onClose={() => setSelectedProperty(null)}
-          onEdit={(p) => { setSelectedProperty(null); handleEdit(p) }}
-          onDelete={(p) => { setSelectedProperty(null); handleDeleteRequest(p) }}
+          onEdit={canEdit ? (p) => { setSelectedProperty(null); handleEdit(p) } : undefined}
+          onDelete={canDelete ? (p) => { setSelectedProperty(null); handleDeleteRequest(p) } : undefined}
           visibleColumnNames={visibleColumnNames}
         />
       )}

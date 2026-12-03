@@ -15,10 +15,14 @@ interface DesarrolloUnidadDetailProps {
   onClose: () => void
   /** Se llama al guardar cambios de la unidad, para refrescar la lista del desarrollo. */
   onUpdated?: () => void
+  /** Abre directo el formulario de edición (lápiz de la lista) en vez de la ficha. */
+  startInEdit?: boolean
+  /** Pide borrar la unidad; la confirmación y el borrado los hace la lista. Sin esto no hay "Eliminar". */
+  onDelete?: (property: Property) => void
 }
 
 /** Ficha completa de una unidad (PropertyDetail) encima del detalle del desarrollo, con "Editar" si hay permiso. */
-export function DesarrolloUnidadDetail({ desarrolloId, idPropiedad, onClose, onUpdated }: DesarrolloUnidadDetailProps) {
+export function DesarrolloUnidadDetail({ desarrolloId, idPropiedad, onClose, onUpdated, startInEdit = false, onDelete }: DesarrolloUnidadDetailProps) {
   const [property, setProperty] = useState<Property | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Property | null>(null)
@@ -56,15 +60,26 @@ export function DesarrolloUnidadDetail({ desarrolloId, idPropiedad, onClose, onU
     setEditing(p)
   }, [])
 
+  // Edición directa desde la lista: al cargar la unidad se abre el formulario; cancelar cierra todo.
+  const [directEdit, setDirectEdit] = useState(startInEdit)
+  const savedRef = useRef(false)
+  const formProperty = editing ?? (directEdit && canEdit ? property : null)
+
   const toastEl = toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
 
-  if (editing) {
+  if (formProperty) {
     return (
       <>
         <PropertyForm
-          property={editing}
-          onClose={() => setEditing(null)}
+          property={formProperty}
+          onClose={() => {
+            if (directEdit && !savedRef.current) onClose()
+            else setEditing(null)
+          }}
           onSuccess={() => {
+            // Tras guardar se queda la ficha con los datos nuevos (PropertyForm llama onClose después).
+            savedRef.current = true
+            setDirectEdit(false)
             setEditing(null)
             setReloadKey((k) => k + 1)
             onUpdated?.()
@@ -84,6 +99,7 @@ export function DesarrolloUnidadDetail({ desarrolloId, idPropiedad, onClose, onU
           role={role}
           onClose={handleDetailClose}
           onEdit={canEdit ? handleEdit : undefined}
+          onDelete={onDelete}
           visibleColumnNames={visibleColumnNames}
         />
         {toastEl}

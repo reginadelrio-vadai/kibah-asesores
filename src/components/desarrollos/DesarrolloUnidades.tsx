@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, Bed, Bath, Car, Home, Loader2, Ruler, Search, X } from 'lucide-react'
+import { AlertCircle, Bed, Bath, Car, Home, Loader2, Pencil, Ruler, Search, Trash2, X } from 'lucide-react'
 import type { DesarrolloUnidad, DesarrolloUnidadesResumen } from '@/types/desarrollo'
 import { useDesarrolloUnidades } from '@/hooks/useDesarrolloUnidades'
-import { DISPONIBILIDAD_COLORS, UNIDADES_SEARCH_DEBOUNCE_MS } from '@/lib/utils/constants'
+import { useDeleteUnidad } from '@/hooks/useDeleteUnidad'
+import { usePermissions } from '@/hooks/usePermissions'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Toast, type ToastType } from '@/components/ui/Toast'
+import { DISPONIBILIDAD_COLORS, PERMISO_PROPIEDADES_DELETE, PERMISO_PROPIEDADES_EDIT, UNIDADES_SEARCH_DEBOUNCE_MS } from '@/lib/utils/constants'
 import { formatM2, formatPrice, displayValue } from '@/lib/utils/format'
 import { DesarrolloUnidadDetail } from './DesarrolloUnidadDetail'
 
@@ -13,6 +17,8 @@ interface DesarrolloUnidadesProps {
   desarrolloId: number
   /** Avisa al detalle del desarrollo cuando se abre/cierra la ficha de una unidad (para Esc y scroll). */
   onUnidadDetailChange?: (open: boolean) => void
+  /** Se editó o borró una unidad (para recargar el historial). */
+  onChanged?: () => void
 }
 
 function dispStyle(value: string | null) {
@@ -59,14 +65,25 @@ function Spec({ icon: Icon, value }: { icon: typeof Bed; value: string }) {
   )
 }
 
-function UnidadRow({ u, showTorre, onSelect }: { u: DesarrolloUnidad; showTorre: boolean; onSelect: (u: DesarrolloUnidad) => void }) {
+interface UnidadRowProps {
+  u: DesarrolloUnidad
+  showTorre: boolean
+  onSelect: (u: DesarrolloUnidad) => void
+  onEdit?: (u: DesarrolloUnidad) => void
+  onDelete?: (u: DesarrolloUnidad) => void
+}
+
+const ROW_ACTION_CLASS = 'flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] text-text-secondary transition-colors cursor-pointer'
+
+function UnidadRow({ u, showTorre, onSelect, onEdit, onDelete }: UnidadRowProps) {
   const style = dispStyle(u.disponibilidad)
+  const label = `unidad ${displayValue(u.unidad)}`
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <button
         type="button"
         onClick={() => onSelect(u)}
-        className="w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-[var(--radius-sm)] hover:bg-bg-tertiary transition-colors cursor-pointer"
+        className={`flex-1 min-w-0 text-left flex items-center gap-3 py-3 px-2 ${onEdit || onDelete ? '-ml-2' : '-mx-2'} rounded-[var(--radius-sm)] hover:bg-bg-tertiary transition-colors cursor-pointer`}
       >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
@@ -91,6 +108,16 @@ function UnidadRow({ u, showTorre, onSelect }: { u: DesarrolloUnidad; showTorre:
         )}
       </div>
       </button>
+      {onEdit && (
+        <button type="button" onClick={() => onEdit(u)} title="Editar" aria-label={`Editar ${label}`} className={`${ROW_ACTION_CLASS} hover:text-orange hover:bg-orange/10`}>
+          <Pencil className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+      )}
+      {onDelete && (
+        <button type="button" onClick={() => onDelete(u)} title="Eliminar" aria-label={`Eliminar ${label}`} className={`${ROW_ACTION_CLASS} hover:text-red-500 hover:bg-red-500/10`}>
+          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+      )}
     </li>
   )
 }
@@ -106,22 +133,43 @@ function Skeleton() {
 }
 
 /** Sección "Unidades" del detalle de un desarrollo: sus hijos de base_kibah, agrupables por torre. */
-export function DesarrolloUnidades({ desarrolloId, onUnidadDetailChange }: DesarrolloUnidadesProps) {
+export function DesarrolloUnidades({ desarrolloId, onUnidadDetailChange, onChanged }: DesarrolloUnidadesProps) {
   const [torre, setTorre] = useState<string | null>(null)
   const [selected, setSelected] = useState<DesarrolloUnidad | null>(null)
+  const [editDirect, setEditDirect] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null)
+  // Mismos permisos de rol que exige /api/properties/[id].
+  const { can, loading: permsLoading } = usePermissions()
+  const canEdit = !permsLoading && can(PERMISO_PROPIEDADES_EDIT)
+  const canDelete = !permsLoading && can(PERMISO_PROPIEDADES_DELETE)
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(searchInput.trim()), UNIDADES_SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(t)
   }, [searchInput])
 
-  useEffect(() => {
-    onUnidadDetailChange?.(selected !== null)
-  }, [selected, onUnidadDetailChange])
   const { unidades, summary, loading, loadingMore, error, hasMore, loadMore, retry } =
     useDesarrolloUnidades(desarrolloId, torre, search)
+
+  const showToast = useCallback((message: string, type: ToastType) => setToast({ message, type }), [])
+  const handleChanged = useCallback(() => {
+    retry()
+    onChanged?.()
+  }, [retry, onChanged])
+  const del = useDeleteUnidad({ onDeleted: handleChanged, onToast: showToast })
+  const overlayOpen = selected !== null || del.target !== null
+
+  // Con la ficha o la confirmación encima, Esc no debe cerrar el desarrollo.
+  useEffect(() => {
+    onUnidadDetailChange?.(overlayOpen)
+  }, [overlayOpen, onUnidadDetailChange])
+
+  const openUnidad = useCallback((u: DesarrolloUnidad, edit: boolean) => {
+    setEditDirect(edit)
+    setSelected(u)
+  }, [])
 
   const torres = summary?.torres ?? []
   const multiTorre = torres.length > 1
@@ -192,7 +240,14 @@ export function DesarrolloUnidades({ desarrolloId, onUnidadDetailChange }: Desar
         <>
           <ul className="divide-y divide-border-primary">
             {unidades.map((u) => (
-              <UnidadRow key={u.id} u={u} showTorre={multiTorre && torre === null} onSelect={setSelected} />
+              <UnidadRow
+                key={u.id}
+                u={u}
+                showTorre={multiTorre && torre === null}
+                onSelect={(x) => openUnidad(x, false)}
+                onEdit={canEdit ? (x) => openUnidad(x, true) : undefined}
+                onDelete={canDelete ? del.request : undefined}
+              />
             ))}
           </ul>
           {hasMore && (
@@ -215,8 +270,28 @@ export function DesarrolloUnidades({ desarrolloId, onUnidadDetailChange }: Desar
           desarrolloId={desarrolloId}
           idPropiedad={selected.id_propiedad}
           onClose={() => setSelected(null)}
-          onUpdated={retry}
+          onUpdated={handleChanged}
+          startInEdit={editDirect}
+          onDelete={canDelete ? del.request : undefined}
         />,
+        document.body
+      )}
+
+      {del.target && createPortal(
+        <ConfirmDialog
+          title="Eliminar Unidad"
+          message={`¿Estás seguro de eliminar la unidad "${displayValue(del.target.unidad)}"? Esta acción no se puede deshacer.`}
+          confirmLabel="Eliminar"
+          variant="danger"
+          loading={del.loading}
+          onConfirm={del.confirm}
+          onCancel={del.cancel}
+        />,
+        document.body
+      )}
+
+      {toast && createPortal(
+        <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />,
         document.body
       )}
     </div>

@@ -3,7 +3,9 @@ import { authorizeUnidadesPdf } from '@/lib/auth/unidades-pdf-auth'
 import { importarUnidadesSchema } from '@/lib/validations/unidades-pdf'
 import { importarUnidades, ImportarUnidadesError } from '@/lib/dal/unidades-import'
 import * as desarrollosDal from '@/lib/dal/desarrollos'
-import { requirePermission, isAuthError } from '@/lib/auth/permissions'
+import { requireAuth, requirePermission, isAuthError } from '@/lib/auth/permissions'
+import * as historial from '@/lib/dal/historial-propiedades'
+import { HISTORIAL_ACCION } from '@/lib/utils/constants'
 
 /** Guarda en base_kibah las unidades que el usuario revisó y confirmó. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -42,6 +44,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     const result = await importarUnidades(desarrollo, parsed.data)
+    // Una sola entrada por carga (no una por unidad): quién subió el PDF y cuántas unidades tocó.
+    try {
+      const auth = await requireAuth()
+      if (!isAuthError(auth)) {
+        await historial.registrar(
+          {
+            propiedad_id: null,
+            id_propiedad: null,
+            nombre_kibah: ctx.nombreKibah,
+            unidad: null,
+            torre: parsed.data.torre || null,
+            accion: HISTORIAL_ACCION.IMPORTAR_PDF,
+            resumen: `${result.insertadas} nuevas, ${result.actualizadas} actualizadas`,
+          },
+          await historial.getActor(auth.userId)
+        )
+      }
+    } catch (err) {
+      console.error('Historial de propiedades:', err instanceof Error ? err.message : err)
+    }
     return NextResponse.json(result)
   } catch (err) {
     if (err instanceof ImportarUnidadesError) return NextResponse.json({ error: err.message }, { status: 400 })

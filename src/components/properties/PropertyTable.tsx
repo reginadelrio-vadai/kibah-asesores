@@ -94,6 +94,8 @@ export function PropertyTable({
   onTogglePdf,
 }: PropertyTableProps) {
   const isAdmin = role === 'admin'
+  // Acciones según el permiso del rol: el padre pasa el handler solo si se puede.
+  const hasActions = !!onEdit || !!onDelete
   const visibleCols = visibleColumnNames && !isAdmin
     ? TABLE_COLUMNS.filter((c) => visibleColumnNames.has(c.column_name))
     : TABLE_COLUMNS
@@ -150,7 +152,7 @@ export function PropertyTable({
                 </th>
               )
             })}
-            {isAdmin && (
+            {hasActions && (
               <th className="px-4 py-3 text-right text-xs font-semibold text-text-secondary w-24">
                 Acciones
               </th>
@@ -187,23 +189,23 @@ export function PropertyTable({
                   )}
                 </td>
               ))}
-              {isAdmin && (
+              {hasActions && (
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 md:transition-opacity">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onEdit?.(property) }}
+                    {onEdit && <button
+                      onClick={(e) => { e.stopPropagation(); onEdit(property) }}
                       className="p-1.5 rounded-[var(--radius-sm)] text-text-secondary hover:text-orange hover:bg-orange/10 transition-colors cursor-pointer"
                       title="Editar"
                     >
                       <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onDelete?.(property) }}
+                    </button>}
+                    {onDelete && <button
+                      onClick={(e) => { e.stopPropagation(); onDelete(property) }}
                       className="p-1.5 rounded-[var(--radius-sm)] text-text-secondary hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                       title="Eliminar"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </button>
+                    </button>}
                   </div>
                 </td>
               )}

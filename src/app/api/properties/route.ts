@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const validated = createPropertySchema.parse(body)
-    const property = await propertyService.createProperty(validated)
+    const property = await propertyService.createProperty(validated, user.id)
     return NextResponse.json({ data: property }, { status: 201 })
   } catch (err) {
     if (err instanceof ZodError) {
