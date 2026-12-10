@@ -5,6 +5,7 @@ import { X, Copy, KeyRound, AlertTriangle, Loader2 } from 'lucide-react'
 import type { Profile } from '@/types'
 import type { ToastType } from '@/components/ui/Toast'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DIRECTOR_LABEL, USER_ROLES } from '@/lib/utils/constants'
 
 interface AsesorDetailProps {
   asesor: Profile
@@ -41,7 +42,7 @@ export function AsesorDetail({ asesor, onClose, onToggle, onDelete, onToast, onR
     fetch('/api/roles')
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((json) => {
-        const list: Role[] = (json.data ?? []).filter((r: Role) => r.name !== 'admin')
+        const list: Role[] = (json.data ?? []).filter((r: Role) => r.name !== USER_ROLES.DIRECTOR)
         setRoles(list)
       })
       .catch(() => {})
@@ -183,7 +184,7 @@ export function AsesorDetail({ asesor, onClose, onToggle, onDelete, onToast, onR
                     className="kibah-input cursor-pointer"
                   >
                     {/* Show current role even if it's admin (non-editable in that case) */}
-                    {currentRole === 'admin' && <option value="admin">Administrador</option>}
+                    {currentRole === USER_ROLES.DIRECTOR && <option value={USER_ROLES.DIRECTOR}>{DIRECTOR_LABEL}</option>}
                     {roles.map((r) => (
                       <option key={r.name} value={r.name}>{r.display_name}</option>
                     ))}

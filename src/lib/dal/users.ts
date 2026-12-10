@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { Profile, ThemePreference } from '@/types'
+import type { Profile, ThemePreference, UserRole } from '@/types'
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const supabase = await createClient()
@@ -22,7 +22,7 @@ export async function createProfile(data: {
   id: string
   email: string
   full_name: string
-  role?: 'asesor' | 'admin'
+  role?: UserRole
 }): Promise<Profile | null> {
   const supabase = createAdminClient()
   const { data: profile, error } = await supabase

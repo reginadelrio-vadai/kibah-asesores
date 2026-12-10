@@ -1,3 +1,4 @@
+import { FULL_ACCESS_ROLES } from '@/lib/utils/constants'
 import { NextRequest, NextResponse } from 'next/server'
 import { getConnectedUsersWithProfiles } from '@/lib/dal/google-tokens'
 import { getEvents } from '@/lib/google/calendar'
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const allUsers = await getConnectedUsersWithProfiles(
-      auth.isAdmin ? undefined : { excludeRoles: ['admin'] }
+      auth.isAdmin ? undefined : { excludeRoles: [...FULL_ACCESS_ROLES] }
     )
 
     // Separate caller from others

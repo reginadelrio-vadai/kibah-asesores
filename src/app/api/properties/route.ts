@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { hasFullAccess } from '@/lib/utils/roles'
 import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { createPropertySchema } from '@/lib/validations/property'
@@ -140,7 +141,7 @@ export async function POST(request: NextRequest) {
     .eq('id', user.id)
     .single()
 
-  if (!profile || profile.role !== 'admin') {
+  if (!profile || !hasFullAccess(profile.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

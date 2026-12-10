@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { Bed, Bath, Ruler, Pencil, Trash2, FilePlus, FileCheck, Layers } from 'lucide-react'
 import type { Property, UserRole } from '@/types'
 import { formatPrice, displayValue } from '@/lib/utils/format'
@@ -33,7 +34,7 @@ interface PropertyCardProps {
 }
 
 export function PropertyCard({ property, onClick, role, onEdit, onDelete, visibleColumnNames, pdfSelected, onTogglePdf }: PropertyCardProps) {
-  const isAdmin = role === 'admin'
+  const isAdmin = hasFullAccess(role)
   const show = (col: string) => isAdmin || !visibleColumnNames || visibleColumnNames.has(col)
 
   return (

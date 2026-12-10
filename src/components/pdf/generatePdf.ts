@@ -1,8 +1,9 @@
 import { jsPDF } from 'jspdf'
 import type { Property } from '@/types'
+import { BRAND_COLORS } from '@/lib/utils/constants'
 
-const NAVY = '#1B2A4A'
-const ORANGE = '#E8872A'
+const NAVY = BRAND_COLORS.navy
+const ORANGE = BRAND_COLORS.orange
 const BODY = '#374151'
 const LABEL_LIGHT = '#9CA3AF'
 const LABEL = '#6B7280'

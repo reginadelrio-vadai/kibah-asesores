@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Building2, AlertCircle, Plus, FileText } from 'lucide-react'
@@ -29,7 +30,7 @@ interface ToastState {
 
 export function PropiedadesView({ role }: { role: UserRole }) {
   const { can } = usePermissions()
-  const isAdmin = role === 'admin'
+  const isAdmin = hasFullAccess(role)
   const canCreate = can('propiedades.create')
   const canEdit = can('propiedades.edit')
   const canDelete = can('propiedades.delete')

@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { useEffect, useCallback } from 'react'
 import {
   X,
@@ -94,7 +95,7 @@ function IconField({
 }
 
 export function PropertyDetail({ property, role, onClose, onEdit, onDelete, visibleColumnNames }: PropertyDetailProps) {
-  const isAdmin = role === 'admin'
+  const isAdmin = hasFullAccess(role)
   const show = (col: string) => isAdmin || !visibleColumnNames || visibleColumnNames.has(col)
 
   const handleKeyDown = useCallback(

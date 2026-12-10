@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { useCallback, useEffect, useState } from 'react'
 import type { ColumnVisibility, UserRole } from '@/types'
 
@@ -32,7 +33,7 @@ export function useColumnVisibility(role: UserRole): UseColumnVisibilityReturn {
   }, [fetchColumns])
 
   const visibleColumns =
-    role === 'admin'
+    hasFullAccess(role)
       ? columns
       : columns.filter((c) => c.visible_to_asesores)
 

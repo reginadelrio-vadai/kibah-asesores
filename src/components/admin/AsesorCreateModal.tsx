@@ -1,5 +1,6 @@
 'use client'
 
+import { USER_ROLES } from '@/lib/utils/constants'
 import { useState } from 'react'
 import { X, Eye, EyeOff } from 'lucide-react'
 
@@ -23,7 +24,7 @@ export function AsesorCreateModal({ onClose, onSuccess, onToast }: AsesorCreateM
 
   useState(() => {
     fetch('/api/roles').then(r => r.json()).then(data => {
-      const items = (data.data ?? []).filter((r: { name: string }) => r.name !== 'admin')
+      const items = (data.data ?? []).filter((r: { name: string }) => r.name !== USER_ROLES.DIRECTOR)
       setRoles(items)
     }).catch(() => {})
   })

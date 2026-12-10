@@ -1,0 +1,179 @@
+/* ============================================================
+   Componentes Kibah: tablas, formularios, botones y panel de filtros.
+   ============================================================ */
+
+/* ---------- Tables ---------- */
+.kibah-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.kibah-table thead tr { background: #F8FAFC; }
+.dark .kibah-table thead tr { background: rgba(27, 37, 65, 0.4); }
+
+.kibah-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748B;
+  white-space: nowrap;
+}
+.dark .kibah-table th { color: #94A3B8; }
+
+.kibah-table tbody tr {
+  border-top: 1px solid #F1F5F9;
+  transition: background-color 0.15s ease;
+}
+.dark .kibah-table tbody tr { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+
+.kibah-table tbody tr:hover { background: rgba(232, 137, 43, 0.05); }
+.dark .kibah-table tbody tr:hover { background: rgba(232, 137, 43, 0.06); }
+
+.kibah-table td {
+  padding: 10px 16px;
+  color: #1E293B;
+}
+.dark .kibah-table td { color: #E2E8F0; }
+
+.kibah-table-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kibah-sort-active { color: var(--color-orange); }
+.kibah-sort-inactive { color: #94A3B8; opacity: 0.5; }
+
+/* ---------- Inputs ---------- */
+.kibah-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #334155;
+  background: #FFFFFF;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dark .kibah-input {
+  color: #E2E8F0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.kibah-input:focus {
+  border-color: var(--color-orange);
+  box-shadow: 0 0 0 3px rgba(232, 137, 43, 0.15);
+}
+
+.kibah-input::placeholder { color: #94A3B8; }
+.dark .kibah-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+
+textarea.kibah-input {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.kibah-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+  margin-bottom: 4px;
+}
+.dark .kibah-label { color: #94A3B8; }
+
+.kibah-error {
+  color: #EF4444;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* ---------- Buttons ---------- */
+.kibah-btn-primary,
+.kibah-btn-secondary,
+.kibah-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.kibah-btn-primary:disabled,
+.kibah-btn-secondary:disabled,
+.kibah-btn-danger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.kibah-btn-primary {
+  color: #FFFFFF;
+  background: var(--color-orange);
+  border: none;
+}
+.kibah-btn-primary:hover:not(:disabled) { background: var(--color-orange-hover); }
+
+.kibah-btn-secondary {
+  color: #334155;
+  background: #FFFFFF;
+  border: 1px solid var(--border-primary);
+}
+.kibah-btn-secondary:hover:not(:disabled) { background: #F8FAFC; }
+
+.dark .kibah-btn-secondary {
+  color: #E2E8F0;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.dark .kibah-btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+
+.kibah-btn-danger {
+  color: #DC2626;
+  background: #FFFFFF;
+  border: 1px solid #FECACA;
+}
+.kibah-btn-danger:hover:not(:disabled) { background: #FEF2F2; }
+
+.dark .kibah-btn-danger {
+  color: #F87171;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+.dark .kibah-btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+
+/* ---------- Expanded filter panel — navy in light, dark in dark ---------- */
+.kibah-filter-panel {
+  background: var(--color-navy);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 16px;
+}
+.kibah-filter-panel label { color: rgba(255, 255, 255, 0.7) !important; }
+.kibah-filter-panel input,
+.kibah-filter-panel select {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: #FFFFFF !important;
+}
+.kibah-filter-panel input::placeholder { color: rgba(255, 255, 255, 0.5); }
+.kibah-filter-panel select option {
+  background: var(--color-navy);
+  color: #E2E8F0;
+}
+.dark .kibah-filter-panel {
+  background: rgba(15, 25, 35, 0.5);
+  border-color: rgba(255, 255, 255, 0.06);
+}

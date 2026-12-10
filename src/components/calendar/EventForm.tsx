@@ -10,7 +10,7 @@ interface Category {
   color: string
 }
 
-const QUICK_COLORS = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#EF4444', '#F97316', '#6B7280', '#1B2A4A', '#84CC16', '#E8872A']
+const QUICK_COLORS = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#EF4444', '#F97316', '#6B7280', '#1B2541', '#84CC16', '#E8892B']
 
 const REMINDER_OPTIONS = [
   { label: '5 min antes', minutes: 5 },

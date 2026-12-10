@@ -10,6 +10,7 @@ import { Toast, type ToastType } from '@/components/ui/Toast'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { type CargaType, getColumns, type ColumnDef, DATE_COLUMNS, smartTitleCase } from '@/components/carga-masiva/columns'
 import { generateTemplate } from '@/components/carga-masiva/generateTemplate'
+import { BRAND_HEX } from '@/lib/utils/constants'
 
 type Step = 0 | 1 | 2 | 3 | 4
 
@@ -94,7 +95,7 @@ async function generateErrorReport(rows: RowData[], cols: ColumnDef[]) {
   ]
   const headerRow = ws.getRow(1)
   headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
-  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B2A4A' } }
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${BRAND_HEX.navy}` } }
 
   for (const r of rows.filter((r) => !r.valid)) {
     const rowData: Record<string, unknown> = { row: r.row, error: r.errors.join('; ') }

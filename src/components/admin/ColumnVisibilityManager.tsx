@@ -157,7 +157,7 @@ export function ColumnVisibilityManager() {
         <div key={group.label}>
           <div
             className="flex items-center gap-2 mt-4 mb-2 pb-1 border-b"
-            style={{ borderColor: 'rgba(232, 135, 42, 0.15)' }}
+            style={{ borderColor: 'rgba(232, 137, 43, 0.15)' }}
           >
             <h3
               style={{
@@ -165,7 +165,7 @@ export function ColumnVisibilityManager() {
                 fontWeight: 600,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                color: '#E8872A',
+                color: 'var(--color-orange)',
               }}
             >
               {group.label}
@@ -193,7 +193,7 @@ export function ColumnVisibilityManager() {
                       height: '20px',
                       borderRadius: '9999px',
                       flexShrink: 0,
-                      background: col.visible_to_asesores ? '#E8872A' : '#374151',
+                      background: col.visible_to_asesores ? 'var(--color-orange)' : '#374151',
                       border: col.visible_to_asesores ? 'none' : '1px solid rgba(255,255,255,0.1)',
                       cursor: 'pointer',
                       transition: 'background 0.2s ease',
@@ -215,7 +215,7 @@ export function ColumnVisibilityManager() {
                       }}
                     >
                       {col.visible_to_asesores && (
-                        <Check className="w-2.5 h-2.5" style={{ color: '#E8872A' }} strokeWidth={3} />
+                        <Check className="w-2.5 h-2.5" style={{ color: 'var(--color-orange)' }} strokeWidth={3} />
                       )}
                     </span>
                   </button>
@@ -278,8 +278,8 @@ export function ColumnVisibilityManager() {
         >
           <div className="max-w-4xl mx-auto flex items-center justify-between">
             <div className="text-sm flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-              <span className="w-2 h-2 rounded-full" style={{ background: '#E8872A' }} />
-              <span className="font-medium" style={{ color: '#E8872A' }}>
+              <span className="w-2 h-2 rounded-full" style={{ background: 'var(--color-orange)' }} />
+              <span className="font-medium" style={{ color: 'var(--color-orange)' }}>
                 {changedCount} cambio{changedCount !== 1 ? 's' : ''} sin guardar
               </span>
             </div>

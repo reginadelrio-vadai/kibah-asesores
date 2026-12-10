@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { FULL_ACCESS_ROLES } from '@/lib/utils/constants'
 import { getConnectedUsersWithProfiles } from '@/lib/dal/google-tokens'
 import { requirePermission, isAuthError } from '@/lib/auth/permissions'
 
@@ -8,7 +9,7 @@ export async function GET() {
 
   try {
     const users = await getConnectedUsersWithProfiles(
-      auth.isAdmin ? undefined : { excludeRoles: ['admin'] }
+      auth.isAdmin ? undefined : { excludeRoles: [...FULL_ACCESS_ROLES] }
     )
     return NextResponse.json({ data: users, adminUserId: auth.userId })
   } catch (err) {

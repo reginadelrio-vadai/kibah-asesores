@@ -1,0 +1,152 @@
+import { WHAAPY_API_URL, WHAAPY_MENSAJES_LIMIT } from '@/lib/utils/constants'
+import type { ChatMensaje } from '@/types/leads'
+
+/**
+ * Cliente de la API de Whaapy (docs.whaapy.com). Solo servidor: usa WHAAPY_API_KEY.
+ * Scopes necesarios en la API key: messages:read, messages:write, conversations:read,
+ * contacts:read, contacts:write, funnels:read, funnels:write.
+ */
+
+export class WhaapyError extends Error {
+  constructor(message: string, public status: number = 502, public code?: string) {
+    super(message)
+  }
+}
+
+export function whaapyConfigurado(): boolean {
+  return !!process.env.WHAAPY_API_KEY
+}
+
+async function whaapyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const key = process.env.WHAAPY_API_KEY
+  if (!key) throw new WhaapyError('Falta configurar WHAAPY_API_KEY en el servidor.', 503)
+
+  const res = await fetch(`${WHAAPY_API_URL}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(init.headers ?? {}),
+    },
+    cache: 'no-store',
+  })
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok) {
+    const code = typeof body.code === 'string' ? body.code : undefined
+    if (code === '131047') {
+      throw new WhaapyError('Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite enviar una plantilla aprobada. Escríbele desde Whaapy con una plantilla.', 422, code)
+    }
+    if (res.status === 401) throw new WhaapyError('La API key de Whaapy no es válida.', 503)
+    if (res.status === 403) throw new WhaapyError('La API key de Whaapy no tiene permiso para esta acción (revisa los scopes).', 503)
+    if (res.status === 404) throw new WhaapyError('No encontrado en Whaapy.', 404)
+    if (res.status === 429) throw new WhaapyError('Whaapy está limitando las peticiones. Intenta en un minuto.', 429)
+    const msg = typeof body.message === 'string' ? body.message : `Error de Whaapy (${res.status})`
+    throw new WhaapyError(msg, 502, code)
+  }
+  return body as T
+}
+
+// ── Embudo (etapas) ─────────────────────────────────────────────
+export interface WhaapyStage {
+  id: string
+  name: string
+  position: number
+  color: string | null
+}
+
+export async function listStages(): Promise<WhaapyStage[]> {
+  const res = await whaapyFetch<{ stages: WhaapyStage[] }>('/funnel/v1/stages')
+  return res.stages ?? []
+}
+
+export async function moveContactToStage(contactId: string, stageId: string | null): Promise<void> {
+  await whaapyFetch(`/funnel/v1/contacts/${encodeURIComponent(contactId)}/move`, {
+    method: 'POST',
+    body: JSON.stringify({ stage_id: stageId }),
+  })
+}
+
+// ── Contactos ───────────────────────────────────────────────────
+export interface WhaapyContact {
+  id: string
+  phone_number: string | null
+  name: string | null
+  email: string | null
+  tags: string[]
+  funnel_stage: { id: string; name: string } | null
+  source: string | null
+  created_at: string
+  last_contact_at: string | null
+}
+
+interface ContactsPage {
+  contacts: WhaapyContact[]
+  pagination: { has_more: boolean; next_cursor: string | null }
+}
+
+export async function listContacts(cursor?: string | null): Promise<ContactsPage> {
+  const qs = new URLSearchParams({ limit: '100', sort_by: 'created_at', sort_order: 'asc' })
+  if (cursor) qs.set('cursor', cursor)
+  return whaapyFetch<ContactsPage>(`/contacts/v1?${qs.toString()}`)
+}
+
+export async function findContactByPhone(phone: string): Promise<WhaapyContact | null> {
+  const res = await whaapyFetch<ContactsPage>('/contacts/v1/search', {
+    method: 'POST',
+    body: JSON.stringify({ filters: { phone_number: { eq: normalizarTelefono(phone) } }, limit: 1 }),
+  })
+  return res.contacts?.[0] ?? null
+}
+
+// ── Conversaciones y mensajes ───────────────────────────────────
+interface WhaapyConversation {
+  id: string
+  phoneNumber: string
+  contactName: string | null
+  unreadCount: number
+  contact?: { id: string } | null
+}
+
+export async function getConversationByPhone(phone: string): Promise<WhaapyConversation | null> {
+  try {
+    const res = await whaapyFetch<{ data: WhaapyConversation }>(
+      `/conversations/v1/by-phone/${encodeURIComponent(normalizarTelefono(phone))}`
+    )
+    return res.data ?? null
+  } catch (err) {
+    if (err instanceof WhaapyError && err.status === 404) return null
+    throw err
+  }
+}
+
+interface MessagesPage {
+  data: ChatMensaje[]
+  meta: { hasMore: boolean; oldestMessageId: string | null }
+}
+
+/** Mensajes de una conversación, del más nuevo al más viejo. `before` = id del más viejo ya cargado. */
+export async function getMessages(conversationId: string, before?: string | null): Promise<MessagesPage> {
+  const qs = new URLSearchParams({ limit: String(WHAAPY_MENSAJES_LIMIT) })
+  if (before) qs.set('before', before)
+  return whaapyFetch<MessagesPage>(`/conversations/v1/${encodeURIComponent(conversationId)}/messages?${qs.toString()}`)
+}
+
+interface SendResult {
+  data: { id: string; conversationId: string; content: string; status: string; createdAt: string }
+}
+
+export async function sendText(to: string, content: string): Promise<SendResult['data']> {
+  const res = await whaapyFetch<SendResult>('/messages/v1', {
+    method: 'POST',
+    body: JSON.stringify({ to: normalizarTelefono(to), content }),
+  })
+  return res.data
+}
+
+/** E.164 para México: 10 dígitos → +52XXXXXXXXXX; si ya trae lada, solo se limpia. */
+export function normalizarTelefono(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.length === 10) return `+52${digits}`
+  return `+${digits}`
+}

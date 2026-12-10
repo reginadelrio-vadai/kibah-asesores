@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
+import { hasFullAccess } from '@/lib/utils/roles'
 
 export async function middleware(request: NextRequest) {
   const { user, supabaseResponse, supabase } = await updateSession(request)
@@ -35,9 +36,10 @@ export async function middleware(request: NextRequest) {
 
       // /dashboard/admin/* → admin or matching role permission
       if (pathname.startsWith('/dashboard/admin')) {
-        const isAdmin = profile?.role === 'admin'
+        // Director y Gerencia: acceso total
+        const isAdmin = hasFullAccess(profile?.role)
 
-        // Roles page is always admin-only
+        // Roles: solo Director y Gerencia
         if (pathname.startsWith('/dashboard/admin/roles')) {
           if (!isAdmin) {
             return NextResponse.redirect(new URL('/dashboard/propiedades', request.url))

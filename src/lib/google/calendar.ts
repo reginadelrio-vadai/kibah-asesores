@@ -1,5 +1,6 @@
 import { google } from 'googleapis'
 import { getOAuth2Client } from './auth'
+import { BRAND_COLORS } from '@/lib/utils/constants'
 
 export interface Attendee {
   email: string
@@ -44,7 +45,7 @@ export async function getCalendarList(userId: string): Promise<CalendarListItem[
   return (res.data.items ?? []).map((item) => ({
     id: item.id!,
     summary: item.summary ?? 'Sin nombre',
-    backgroundColor: item.backgroundColor ?? '#E8872A',
+    backgroundColor: item.backgroundColor ?? BRAND_COLORS.orange,
     primary: item.primary ?? false,
   }))
 }
@@ -87,8 +88,8 @@ export async function getEvents(
       end: allDay ? ev.end!.date! : ev.end!.dateTime!,
       description: ev.description ?? undefined,
       location: ev.location ?? undefined,
-      backgroundColor: catColor || '#E8872A',
-      borderColor: catColor || '#E8872A',
+      backgroundColor: catColor || BRAND_COLORS.orange,
+      borderColor: catColor || BRAND_COLORS.orange,
       allDay,
       categoryId: priv.kibah_category_id || undefined,
       categoryName: priv.kibah_category_name || undefined,
@@ -141,7 +142,7 @@ export async function createEvent(
       private: {
         kibah_category_id: data.categoryId,
         kibah_category_name: data.categoryName || '',
-        kibah_category_color: data.categoryColor || '#E8872A',
+        kibah_category_color: data.categoryColor || BRAND_COLORS.orange,
       },
     }
   }
@@ -170,8 +171,8 @@ export async function createEvent(
     end: allDay ? ev.end!.date! : ev.end!.dateTime!,
     description: ev.description ?? undefined,
     location: ev.location ?? undefined,
-    backgroundColor: data.categoryColor || '#E8872A',
-    borderColor: data.categoryColor || '#E8872A',
+    backgroundColor: data.categoryColor || BRAND_COLORS.orange,
+    borderColor: data.categoryColor || BRAND_COLORS.orange,
     allDay,
     categoryId: data.categoryId,
     categoryName: data.categoryName,
@@ -241,7 +242,7 @@ export async function updateEvent(
     end: allDay ? ev.end!.date! : ev.end!.dateTime!,
     description: ev.description ?? undefined,
     location: ev.location ?? undefined,
-    backgroundColor: priv.kibah_category_color || '#E8872A',
+    backgroundColor: priv.kibah_category_color || BRAND_COLORS.orange,
     allDay,
     categoryId: priv.kibah_category_id || undefined,
     categoryName: priv.kibah_category_name || undefined,

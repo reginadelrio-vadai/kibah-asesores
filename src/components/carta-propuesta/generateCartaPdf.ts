@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf'
+import { BRAND_COLORS } from '@/lib/utils/constants'
 
 export interface CartaPropuestaData {
   nombre_asesor: string
@@ -18,7 +19,7 @@ export interface CartaPropuestaData {
   pago_escritura: number
 }
 
-const NAVY = '#1B2A4A'
+const NAVY = BRAND_COLORS.navy
 const BODY = '#374151'
 
 function fmtMoney(n: number): string {

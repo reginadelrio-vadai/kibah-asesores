@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import '@/styles/components.css'
+import '@/styles/forms-tables.css'
 
 const inter = Inter({
   subsets: ['latin'],

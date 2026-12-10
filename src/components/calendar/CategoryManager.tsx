@@ -10,9 +10,9 @@ interface Category {
 }
 
 const COLORS = [
-  '#E8872A', '#3B82F6', '#10B981', '#8B5CF6',
+  '#E8892B', '#3B82F6', '#10B981', '#8B5CF6',
   '#F59E0B', '#EC4899', '#06B6D4', '#F97316',
-  '#EF4444', '#6B7280', '#1B2A4A', '#84CC16',
+  '#EF4444', '#6B7280', '#1B2541', '#84CC16',
 ]
 
 interface CategoryManagerProps {

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { hasFullAccess } from '@/lib/utils/roles'
 import { NextRequest, NextResponse } from 'next/server'
 import * as dal from '@/lib/dal/roles'
 
@@ -7,7 +8,7 @@ async function verifyAdmin() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized', status: 401 }
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (!profile || profile.role !== 'admin') return { error: 'Forbidden', status: 403 }
+  if (!profile || !hasFullAccess(profile.role)) return { error: 'Forbidden', status: 403 }
   return { user }
 }
 

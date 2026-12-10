@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { hasFullAccess } from '@/lib/utils/roles'
 import { NextRequest, NextResponse } from 'next/server'
 import * as dal from '@/lib/dal/anuncios'
 
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role !== 'admin') {
+  if (!hasFullAccess(profile?.role)) {
     const { getUserPermissions } = await import('@/lib/dal/roles')
     const perms = await getUserPermissions(user.id)
     if (!perms['anuncios.create'] && !perms._isAdmin) {

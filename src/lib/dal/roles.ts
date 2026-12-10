@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Role } from '@/types/roles'
+import { hasFullAccess } from '@/lib/utils/roles'
 
 export async function getRoles(): Promise<Role[]> {
   const supabase = createAdminClient()
@@ -86,8 +87,8 @@ export async function getUserPermissions(userId: string): Promise<Record<string,
 
   if (!profile) return {}
 
-  // Admin always has all permissions
-  if (profile.role === 'admin') {
+  // Director y Gerencia siempre tienen todos los permisos
+  if (hasFullAccess(profile.role)) {
     return { _isAdmin: true }
   }
 

@@ -51,8 +51,8 @@
 
 /* Active view button — pill style orange */
 .fc .fc-button-active {
-  background: #E8872A !important;
-  border-color: #E8872A !important;
+  background: var(--color-orange) !important;
+  border-color: var(--color-orange) !important;
   color: white !important;
 }
 
@@ -119,7 +119,7 @@
 }
 
 .fc .fc-day-today .fc-daygrid-day-number {
-  background: #E8872A;
+  background: var(--color-orange);
   color: white !important;
   border-radius: 50%;
   width: 28px;
@@ -132,11 +132,11 @@
 }
 
 .fc .fc-timegrid-col.fc-day-today {
-  background: rgba(232, 135, 42, 0.03) !important;
+  background: rgba(232, 137, 43, 0.03) !important;
 }
 
 .dark .fc .fc-timegrid-col.fc-day-today {
-  background: rgba(232, 135, 42, 0.05) !important;
+  background: rgba(232, 137, 43, 0.05) !important;
 }
 
 /* Time grid slot labels */
@@ -151,11 +151,11 @@
 
 /* Slot hover */
 .fc .fc-timegrid-slot:hover {
-  background: rgba(232, 135, 42, 0.05);
+  background: rgba(232, 137, 43, 0.05);
 }
 
 .dark .fc .fc-timegrid-slot:hover {
-  background: rgba(232, 135, 42, 0.1);
+  background: rgba(232, 137, 43, 0.1);
 }
 
 /* Events */
@@ -219,7 +219,7 @@
 
 /* More link */
 .fc .fc-more-link {
-  color: #E8872A !important;
+  color: var(--color-orange) !important;
   font-size: 11px;
   font-weight: 500;
 }

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import type { DesarrolloUnidad, DesarrolloUnidadesResumen, TorreResumen } from '@/types/desarrollo'
+import type { Property } from '@/types'
 import {
   DISPONIBILIDAD_OPTIONS,
   TORRE_SIN_NOMBRE,
@@ -129,4 +130,28 @@ export async function getUnidadesResumen(nombreKibah: string): Promise<Desarroll
     precio_max: precioMax,
     torres: [...torres.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
   }
+}
+
+/** Unidades con todas las columnas de propiedades_view (para el PDF desde la ficha del lead). */
+export async function getUnidadesParaPdf(
+  nombreKibah: string,
+  opts: { cursor?: string; soloDisponibles: boolean; perPage?: number }
+): Promise<{ data: Property[]; nextCursor: string | null }> {
+  const perPage = opts.perPage ?? 50
+  const supabase = await createClient()
+  let query = supabase
+    .from('propiedades_view')
+    .select('*')
+    .ilike('nombre_kibah', exactIlike(nombreKibah))
+    .order('id', { ascending: true })
+    .limit(perPage + 1)
+  if (opts.cursor) query = query.gt('id', opts.cursor)
+  if (opts.soloDisponibles) query = query.eq('disponibilidad', DISPONIBLE)
+
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  const items = (data ?? []) as Property[]
+  const hasMore = items.length > perPage
+  if (hasMore) items.pop()
+  return { data: items, nextCursor: hasMore && items.length > 0 ? String(items[items.length - 1].id) : null }
 }

@@ -3,6 +3,7 @@ import {
   ImageRun, BorderStyle, TabStopType, TabStopPosition,
 } from 'docx'
 import type { CartaPropuestaData } from './generateCartaPdf'
+import { BRAND_HEX } from '@/lib/utils/constants'
 
 function fmtMoney(n: number): string {
   return new Intl.NumberFormat('es-MX', {
@@ -62,7 +63,7 @@ export async function generateCartaDocx(data: CartaPropuestaData): Promise<Blob>
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: 200, after: 300 },
-      children: [new TextRun({ text: 'PROPUESTA DE COMPRA', bold: true, size: 32, color: '1B2A4A' })],
+      children: [new TextRun({ text: 'PROPUESTA DE COMPRA', bold: true, size: 32, color: BRAND_HEX.navy })],
     })
   )
 
@@ -102,7 +103,7 @@ export async function generateCartaDocx(data: CartaPropuestaData): Promise<Blob>
 
     new Paragraph({
       spacing: { after: 200 },
-      children: [new TextRun({ text: `Valor del departamento ${valorStr} MXN`, bold: true, size: 22, color: '1B2A4A' })],
+      children: [new TextRun({ text: `Valor del departamento ${valorStr} MXN`, bold: true, size: 22, color: BRAND_HEX.navy })],
     }),
 
     // Bullets
@@ -122,7 +123,7 @@ export async function generateCartaDocx(data: CartaPropuestaData): Promise<Blob>
     // Documentos section
     new Paragraph({
       spacing: { before: 300, after: 100 },
-      children: [new TextRun({ text: 'Documentos', bold: true, size: 24, color: '1B2A4A' })],
+      children: [new TextRun({ text: 'Documentos', bold: true, size: 24, color: BRAND_HEX.navy })],
     }),
 
     new Paragraph({
@@ -168,7 +169,7 @@ export async function generateCartaDocx(data: CartaPropuestaData): Promise<Blob>
         { type: TabStopType.CENTER, position: (TabStopPosition.MAX * 3) / 4 },
       ],
       children: [
-        new TextRun({ text: `\t${data.nombre_cliente}\t${data.nombre_desarrollador}`, bold: true, size: 20, color: '1B2A4A' }),
+        new TextRun({ text: `\t${data.nombre_cliente}\t${data.nombre_desarrollador}`, bold: true, size: 20, color: BRAND_HEX.navy }),
       ],
     }),
   ]

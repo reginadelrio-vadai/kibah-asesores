@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { clearPermissionsCache } from '@/hooks/usePermissions'
+import { BRAND_COLORS } from '@/lib/utils/constants'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -41,14 +42,14 @@ export default function LoginPage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center p-4"
-      style={{ background: 'linear-gradient(135deg, #0F1923 0%, #1B2A4A 100%)' }}
+      style={{ background: `linear-gradient(135deg, #0F1923 0%, ${BRAND_COLORS.navy} 100%)` }}
     >
       <div
         className="w-full"
         style={{
           maxWidth: '420px',
           padding: '40px',
-          background: 'rgba(27, 42, 74, 0.4)',
+          background: 'rgba(27, 37, 65, 0.45)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           border: '0.5px solid rgba(255, 255, 255, 0.1)',
@@ -97,7 +98,7 @@ export default function LoginPage() {
                 outline: 'none',
                 transition: 'border-color 0.2s',
               }}
-              onFocus={(e) => { e.target.style.borderColor = '#E8872A' }}
+              onFocus={(e) => { e.target.style.borderColor = BRAND_COLORS.orange }}
               onBlur={(e) => { e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)' }}
             />
           </div>
@@ -129,7 +130,7 @@ export default function LoginPage() {
                 outline: 'none',
                 transition: 'border-color 0.2s',
               }}
-              onFocus={(e) => { e.target.style.borderColor = '#E8872A' }}
+              onFocus={(e) => { e.target.style.borderColor = BRAND_COLORS.orange }}
               onBlur={(e) => { e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)' }}
             />
           </div>
@@ -156,14 +157,14 @@ export default function LoginPage() {
               fontSize: '14px',
               fontWeight: 600,
               color: '#FFFFFF',
-              background: '#E8872A',
+              background: BRAND_COLORS.orange,
               border: 'none',
               borderRadius: '8px',
               transition: 'background 0.2s',
               marginTop: '8px',
             }}
-            onMouseEnter={(e) => { if (!loading) (e.target as HTMLButtonElement).style.background = '#D97A1F' }}
-            onMouseLeave={(e) => { (e.target as HTMLButtonElement).style.background = '#E8872A' }}
+            onMouseEnter={(e) => { if (!loading) (e.target as HTMLButtonElement).style.background = BRAND_COLORS.orangeHover }}
+            onMouseLeave={(e) => { (e.target as HTMLButtonElement).style.background = BRAND_COLORS.orange }}
           >
             {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
           </button>

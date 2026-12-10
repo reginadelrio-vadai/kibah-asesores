@@ -1,4 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { hasFullAccess } from '@/lib/utils/roles'
+import { ANUNCIO_AUTOR_DIRECCION } from '@/lib/utils/constants'
 
 export interface Anuncio {
   id: string
@@ -22,7 +24,7 @@ export async function getAnuncios(userId: string, role: string): Promise<Anuncio
     .select('*')
     .order('created_at', { ascending: false })
 
-  if (role !== 'admin') {
+  if (!hasFullAccess(role)) {
     query = query.or(
       `target_type.eq.all,target_user_ids.cs.{${userId}},created_by.eq.${userId}`
     )
@@ -54,7 +56,7 @@ export async function getAnuncios(userId: string, role: string): Promise<Anuncio
     return {
       ...(a as Anuncio),
       target_user_ids: targetUserIds,
-      author_name: author?.role === 'admin' ? 'Administracion' : author?.name ?? 'Desconocido',
+      author_name: hasFullAccess(author?.role) ? ANUNCIO_AUTOR_DIRECCION : author?.name ?? 'Desconocido',
       author_role: author?.role ?? '',
       target_names: targetUserIds.map((uid) => profileMap.get(uid)?.name ?? 'Desconocido'),
     }
@@ -101,7 +103,7 @@ export async function getUnreadCount(userId: string, role: string): Promise<numb
   const supabase = createAdminClient()
 
   let idsQuery = supabase.from('anuncios').select('id')
-  if (role !== 'admin') {
+  if (!hasFullAccess(role)) {
     idsQuery = idsQuery.or(
       `target_type.eq.all,target_user_ids.cs.{${userId}},created_by.eq.${userId}`
     )

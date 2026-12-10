@@ -66,3 +66,9 @@
 - **Causa:** El texto de reemplazo terminaba en un espacio y ese espacio final se perdió al aplicar la edición.
 - **Fix:** Corregir el espacio a mano y volver a correr `tsc`.
 - **Regla:** No cortar un reemplazo justo en un espacio: terminarlo en un carácter visible (incluir la palabra siguiente). Correr `npx tsc --noEmit` después de cada tanda de ediciones, no solo al final.
+
+## 12. Zod v4: `.optional().transform()` convierte un campo ausente en `null` (2026-12-10)
+- **Error:** En el schema de PATCH de leads, `z.string().nullable().optional().transform(v => v || null)` regresaba `{ zona: null }` aunque el body no trajera `zona`. Un PATCH que solo cambiaba la etapa habría borrado zona, teléfono, comentarios, etc. Se detectó probando el schema con `node -e` antes de usarlo.
+- **Causa:** En Zod v4 el `transform` corre también cuando la llave falta (recibe `undefined`) y su resultado se agrega al objeto.
+- **Fix:** Poner el transform antes de `.optional()`: `z.string().trim().max(n).transform(v => v || null).nullable().optional()`. Así la llave ausente sigue ausente.
+- **Regla:** En schemas de actualización parcial, `.optional()` va al final, después de cualquier `transform`. Probar con `schema.parse({})` que regrese `{}`.

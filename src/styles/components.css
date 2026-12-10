@@ -1,0 +1,197 @@
+/* ============================================================
+   Componentes Kibah: topbar, cards, badges, encabezados, toggle, modal.
+   Formularios, botones, tablas y filtros: src/styles/forms-tables.css
+   ============================================================ */
+
+/* ---------- Topbar ---------- */
+.kibah-topbar {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.dark .kibah-topbar {
+  background: rgba(15, 25, 35, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.kibah-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.kibah-icon-btn:hover { background: #F1F5F9; }
+.dark .kibah-icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* ---------- Cards (Properties, Desarrollos) ---------- */
+.kibah-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  transition: all 0.2s ease;
+}
+
+.kibah-card:hover {
+  border-color: var(--color-orange);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.dark .kibah-card {
+  background: rgba(27, 37, 65, 0.5);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+}
+
+.dark .kibah-card:hover {
+  border-color: rgba(232, 137, 43, 0.5);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+.kibah-card-flat:hover {
+  border-color: var(--border-primary);
+  box-shadow: var(--card-shadow);
+}
+.dark .kibah-card-flat:hover {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+}
+
+.kibah-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-navy);
+  line-height: 1.3;
+}
+.dark .kibah-card-title { color: #E2E8F0; }
+
+.kibah-card-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1E293B;
+}
+.dark .kibah-card-price { color: #E2E8F0; }
+
+.kibah-card-location {
+  font-size: 12px;
+  color: #64748B;
+}
+.dark .kibah-card-location { color: #94A3B8; }
+
+.kibah-card-spec {
+  font-size: 12px;
+  color: #64748B;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dark .kibah-card-spec { color: #94A3B8; }
+
+/* ---------- Badges (pill) ---------- */
+.kibah-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.kibah-badge-disponible { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.dark .kibah-badge-disponible { background: rgba(16, 185, 129, 0.12); color: #34D399; border-color: rgba(16, 185, 129, 0.25); }
+
+.kibah-badge-apartado { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+.dark .kibah-badge-apartado { background: rgba(245, 158, 11, 0.12); color: #FBBF24; border-color: rgba(245, 158, 11, 0.25); }
+
+.kibah-badge-rentado { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+.dark .kibah-badge-rentado { background: rgba(239, 68, 68, 0.12); color: #F87171; border-color: rgba(239, 68, 68, 0.25); }
+
+.kibah-badge-preventa { background: #FFF7ED; color: var(--color-orange-dark); border-color: #FED7AA; }
+.dark .kibah-badge-preventa { background: rgba(232, 137, 43, 0.12); color: var(--color-orange-light); border-color: rgba(232, 137, 43, 0.3); }
+
+.kibah-badge-entrega { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.dark .kibah-badge-entrega { background: rgba(59, 130, 246, 0.12); color: #60A5FA; border-color: rgba(59, 130, 246, 0.25); }
+
+.kibah-badge-active { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.dark .kibah-badge-active { background: rgba(16, 185, 129, 0.12); color: #34D399; border-color: rgba(16, 185, 129, 0.25); }
+
+.kibah-badge-inactive { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+.dark .kibah-badge-inactive { background: rgba(239, 68, 68, 0.12); color: #F87171; border-color: rgba(239, 68, 68, 0.25); }
+
+.kibah-badge-urgent { background: #FEE2E2; color: #DC2626; border-color: #FCA5A5; }
+.dark .kibah-badge-urgent { background: rgba(239, 68, 68, 0.18); color: #F87171; border-color: rgba(239, 68, 68, 0.3); }
+
+/* ---------- Page headers ---------- */
+.kibah-page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+.dark .kibah-page-title { color: #E2E8F0; }
+
+.kibah-page-desc {
+  font-size: 14px;
+  color: #64748B;
+}
+.dark .kibah-page-desc { color: #94A3B8; }
+
+/* Monospace pill (API key prefix) */
+.kibah-mono-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: #F1F5F9;
+  border-radius: 8px;
+}
+.dark .kibah-mono-pill {
+  background: rgba(0, 0, 0, 0.25);
+  color: #E2E8F0;
+}
+
+/* Empty state icon */
+.kibah-empty-icon { color: #94A3B8; }
+
+/* ---------- Toggle switch ---------- */
+.kibah-toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border: none;
+}
+.kibah-toggle-on { background: var(--color-orange); }
+.kibah-toggle-off { background: #CBD5E1; }
+.dark .kibah-toggle-off { background: #374151; border: 1px solid rgba(255, 255, 255, 0.1); }
+.kibah-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: left 0.2s ease;
+}
+.kibah-toggle-on .kibah-toggle-thumb { left: 19px; }
+.kibah-toggle-off .kibah-toggle-thumb { left: 3px; }
+
+/* ---------- Modal (solid, non-transparent) ---------- */
+.kibah-modal-solid { background: #FFFFFF; }
+.dark .kibah-modal-solid { background: #182238; }

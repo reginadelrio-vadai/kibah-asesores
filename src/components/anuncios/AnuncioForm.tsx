@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { useEffect, useState } from 'react'
 import { X, Check } from 'lucide-react'
 
@@ -28,7 +29,7 @@ export function AnuncioForm({ onClose, onSuccess, onToast }: AnuncioFormProps) {
     fetch('/api/asesores')
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((json) => {
-        const list: Asesor[] = (json.data ?? []).filter((a: Asesor) => a.role !== 'admin')
+        const list: Asesor[] = (json.data ?? []).filter((a: Asesor) => !hasFullAccess(a.role))
         setAsesores(list)
       })
       .catch(() => {})

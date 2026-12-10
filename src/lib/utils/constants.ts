@@ -70,3 +70,179 @@ export const HISTORIAL_COLUMNAS_IGNORADAS = ['Fecha de Actualización'] as const
 // Permisos de propiedades (mismas llaves que types/roles.ts)
 export const PERMISO_PROPIEDADES_EDIT = 'propiedades.edit'
 export const PERMISO_PROPIEDADES_DELETE = 'propiedades.delete'
+
+// ── Identidad visual ────────────────────────────────────────────
+/** Colores de marca para código que no puede leer variables CSS (PDF, DOCX, Excel, Google Calendar, estilos inline). */
+export const BRAND_COLORS = {
+  navy: '#1B2541',
+  navyLight: '#28345A',
+  orange: '#E8892B',
+  orangeHover: '#D4781F',
+  orangeDark: '#C46F1C',
+} as const
+/** Mismos colores sin "#", para docx y exceljs. */
+export const BRAND_HEX = {
+  navy: '1B2541',
+  orange: 'E8892B',
+} as const
+
+// ── Navegación ──────────────────────────────────────────────────
+export const ROUTES = {
+  PROPIEDADES: '/dashboard/propiedades',
+  PDF: '/dashboard/pdf',
+  CARTA_PROPUESTA: '/dashboard/carta-propuesta',
+  CALENDARIO: '/dashboard/calendario',
+  WHAAPY: '/dashboard/whaapy',
+  ANUNCIOS: '/dashboard/anuncios',
+  MI_DIA: '/dashboard/mi-dia',
+  LEADS: '/dashboard/leads',
+  CAPTACION: '/dashboard/captacion',
+  ADMIN_CALENDARIO: '/dashboard/admin/calendario',
+  ADMIN_ANUNCIOS: '/dashboard/admin/anuncios',
+  ADMIN_DESARROLLOS: '/dashboard/admin/desarrollos',
+  ADMIN_ASESORES: '/dashboard/admin/asesores',
+  ADMIN_ROLES: '/dashboard/admin/roles',
+  ADMIN_COLUMNAS: '/dashboard/admin/columnas',
+  ADMIN_WEBHOOKS: '/dashboard/admin/webhooks',
+  ADMIN_API_KEYS: '/dashboard/admin/api-keys',
+  ADMIN_FINANZAS: '/dashboard/admin/finanzas',
+  ADMIN_MARKETING: '/dashboard/admin/marketing',
+  ADMIN_REPARTO: '/dashboard/admin/reparto',
+} as const
+
+/** Roles de `profiles.role`. Director se guarda como 'admin' por compatibilidad. */
+export const USER_ROLES = {
+  DIRECTOR: 'admin',
+  GERENCIA: 'gerencia',
+  ASESOR: 'asesor',
+} as const
+
+/** Roles con acceso total (todo lo que ve y hace el Director). */
+export const FULL_ACCESS_ROLES: readonly string[] = [USER_ROLES.DIRECTOR, USER_ROLES.GERENCIA]
+
+/** Nombre en pantalla del rol 'admin'. */
+export const DIRECTOR_LABEL = 'Director'
+/** Autor que se muestra en anuncios publicados por un rol con acceso total. */
+export const ANUNCIO_AUTOR_DIRECCION = 'Dirección'
+
+/** Etiqueta del badge para módulos que todavía no están construidos. */
+export const NAV_PRONTO_LABEL = 'Pronto'
+
+/** Textos de los módulos en construcción (páginas placeholder). */
+export const MODULOS_PRONTO = {
+  CAPTACION: {
+    title: 'Captación de propiedades',
+    text: 'El Manual de Corretaje paso a paso: del primer contacto con el propietario hasta que la propiedad queda lista para comercializar.',
+  },
+  FINANZAS: {
+    title: 'Finanzas',
+    text: 'Comisiones por cobrar, reparto por operación, flujo de efectivo y calendario de cobros y pagos.',
+  },
+  MARKETING: {
+    title: 'Marketing ROI',
+    text: 'Inversión en Meta Ads contra leads, citas, apartados e ingresos por comisión.',
+  },
+  REPARTO: {
+    title: 'Reparto de comisiones',
+    text: 'Configuración por propiedad del porcentaje de comisión, reparto entre asesor, director, captación y socios, y esquema de cobro.',
+  },
+} as const
+
+// ── Leads y Mi Día (sql/012) ─────────────────────────────────────
+export const LEAD_ETAPA_NUEVO = 'nuevo'
+export const LEADS_PER_PAGE = 20
+/** Leads por columna del kanban en cada carga. */
+export const LEADS_PER_COLUMN = 15
+/** Un lead es "nuevo" para el filtro si llegó en estos días. */
+export const LEADS_NUEVOS_DIAS = 7
+/** Días sin actividad por default si la etapa no define alerta_dias. */
+export const LEAD_ALERTA_DIAS_DEFAULT = 3
+export const LEAD_TIEMPOS_COMPRA = ['Inmediato', '1-3 meses', '3-6 meses', '+6 meses'] as const
+export const LEAD_MOTIVOS = ['Vivir', 'Inversión'] as const
+export const LEAD_FORMAS_PAGO = ['Contado', 'Crédito hipotecario', 'Infonavit / Fovissste', 'Mixto'] as const
+export const LEAD_ORIGENES = ['Manual', 'Whaapy', 'Meta', 'Referido', 'Portal'] as const
+/** Filtros rápidos (chips) de la lista de leads. */
+export const LEAD_FILTROS = {
+  NUEVOS: 'nuevos',
+  NO_LEIDOS: 'no_leidos',
+  CON_TAREAS: 'con_tareas',
+  VENCIDAS: 'vencidas',
+  SIN_TAREAS: 'sin_tareas',
+  SIN_TOCAR: 'sin_tocar',
+  SIN_ASIGNAR: 'sin_asignar',
+} as const
+export const LEAD_FILTRO_LABELS: Record<string, string> = {
+  nuevos: 'Nuevos leads',
+  no_leidos: 'Sin leer',
+  con_tareas: 'Con actividades',
+  vencidas: 'Actividades vencidas',
+  sin_tareas: 'Sin actividades',
+  sin_tocar: 'Sin tocar',
+  sin_asignar: 'Sin asignar',
+}
+
+export const TAREA_TIPOS = ['Llamada', 'WhatsApp', 'Cita', 'Visita', 'Correo', 'Seguimiento', 'Otro'] as const
+export const TAREA_ORIGEN = { MANUAL: 'manual', SUGERIDA: 'sugerida' } as const
+export const TAREA_DURACION_DEFAULT_MIN = 30
+/** Minutos antes del evento para el aviso de Google Calendar. */
+export const TAREA_RECORDATORIO_MIN = 15
+export const MI_DIA_DIAS_PROXIMOS = 7
+export const MI_DIA_MAX_TAREAS = 50
+export const MI_DIA_MAX_SUGERENCIAS = 15
+/** Zona horaria del negocio (CDMX ya no tiene horario de verano). */
+export const APP_TIMEZONE = 'America/Mexico_City'
+export const APP_UTC_OFFSET = '-06:00'
+
+export const LEAD_DESARROLLO_ORIGEN = { MANUAL: 'manual', IA: 'ia' } as const
+/** Candidatos que se mandan a la IA y recomendaciones que regresa. */
+export const RECOMENDACIONES_CANDIDATOS = 25
+export const RECOMENDACIONES_MAX = 5
+/** Rango de precio alrededor del presupuesto para buscar candidatos. */
+export const RECOMENDACIONES_RANGO_ABAJO = 0.35
+export const RECOMENDACIONES_RANGO_ARRIBA = 0.2
+export const RECOMENDACIONES_MODEL = 'claude-opus-5-5'
+
+export const EXPEDIENTE_BUCKET = 'kibah_crm_expedientes'
+export const EXPEDIENTE_MAX_BYTES = 50 * 1024 * 1024
+/** Segundos que vive un link de descarga firmado. */
+export const EXPEDIENTE_URL_TTL = 120
+export const EXPEDIENTE_CATEGORIAS: Record<string, string> = {
+  ine: 'INE / Identificación oficial',
+  csf: 'Constancia de situación fiscal',
+  domicilio: 'Comprobante de domicilio',
+  carta_propuesta: 'Carta propuesta',
+  pdf_propiedades: 'PDF de propiedades enviado',
+  apartado: 'Comprobante de apartado',
+  enganche: 'Comprobante de enganche',
+  contrato: 'Contrato de compraventa',
+  otro: 'Otro',
+}
+
+// ── Whaapy (API de WhatsApp / Meta) ──────────────────────────────
+export const WHAAPY_API_URL = 'https://api.whaapy.com'
+export const WHAAPY_APP_URL = 'https://app.whaapy.com'
+/** Páginas de 100 contactos por cada llamada a "Sincronizar" (límite de 100 requests/min). */
+export const WHAAPY_SYNC_MAX_PAGES = 10
+export const WHAAPY_MENSAJES_LIMIT = 50
+/** Cada cuánto se refresca el chat abierto (ms). */
+export const WHAAPY_CHAT_POLL_MS = 15000
+export const WHAAPY_EVENTOS = {
+  MESSAGE_RECEIVED: 'message.received',
+  MESSAGE_SENT: 'message.sent',
+  CONTACT_CREATED: 'contact.created',
+  STAGE_CHANGED: 'contact.stage_changed',
+} as const
+
+/** Directores de ventas que firman la carta propuesta. */
+export const CARTA_DIRECTORES = ['Iñaki Gonzalez Gámiz', 'Roberto Martínez Licón'] as const
+
+/** Tablas del CRM (sql/012). Prefijo kibah_crm_ porque la base de Supabase es compartida con otros proyectos. */
+export const CRM_TABLES = {
+  LEADS: 'kibah_crm_leads',
+  LEADS_VIEW: 'kibah_crm_leads_view',
+  ETAPAS: 'kibah_crm_lead_etapas',
+  TAREAS: 'kibah_crm_lead_tareas',
+  NOTAS: 'kibah_crm_lead_notas',
+  DESARROLLOS: 'kibah_crm_lead_desarrollos',
+  DOCUMENTOS: 'kibah_crm_lead_documentos',
+} as const

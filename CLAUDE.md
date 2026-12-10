@@ -41,7 +41,7 @@ src/
 - NUNCA hardcodear strings de status, roles, o valores repetidos — importar de constants.
 
 ## Identidad Visual
-- **Colores:** Navy `#1B2A4A`, Naranja `#E8872A` (accent), fondos dark `#0F1923`, fondos light `#F8FAFB`
+- **Colores:** Navy `#1B2541`, Naranja `#E8892B` (accent), fondos dark `#0F1923`, fondos light `#F8FAFC`. Tokens en `src/app/globals.css`; para PDF/DOCX/Excel/Google usar `BRAND_COLORS` / `BRAND_HEX` de `lib/utils/constants.ts`. Componentes `.kibah-*` en `src/styles/`.
 - **Font:** Inter (Google Fonts), weights 400/500/600/700
 - **Cards:** Glass effect en dark (backdrop-filter blur 16px, bg semi-transparente, border 0.5px rgba), sólidas en light
 - **Sidebar:** Sólida navy oscuro (NO glass), nunca cambia entre modos

@@ -1,0 +1,54 @@
+import * as leadsDal from '@/lib/dal/leads'
+import { getEtapas } from '@/lib/dal/lead-etapas'
+import {
+  WhaapyError,
+  findContactByPhone,
+  moveContactToStage,
+  whaapyConfigurado,
+} from '@/lib/whaapy/client'
+import type { Lead } from '@/types/leads'
+
+export class LeadError extends Error {
+  constructor(message: string, public status = 400) {
+    super(message)
+  }
+}
+
+/** Busca (y guarda) el contacto de Whaapy del lead por su teléfono. */
+export async function resolverContactoWhaapy(lead: Lead): Promise<string | null> {
+  if (lead.whaapy_contact_id) return lead.whaapy_contact_id
+  if (!lead.telefono || !whaapyConfigurado()) return null
+  const contacto = await findContactByPhone(lead.telefono)
+  if (!contacto) return null
+  await leadsDal.updateLead(lead.id, { whaapy_contact_id: contacto.id })
+  return contacto.id
+}
+
+/**
+ * Cambia la etapa en el CRM y la refleja en el embudo de Whaapy.
+ * Si Whaapy falla, el cambio en el CRM se queda y se regresa un aviso.
+ */
+export async function cambiarEtapa(lead: Lead, etapaId: string): Promise<{ lead: Lead; aviso?: string }> {
+  const etapas = await getEtapas()
+  const etapa = etapas.find((e) => e.id === etapaId)
+  if (!etapa) throw new LeadError('La etapa no existe', 400)
+  if (lead.etapa_id === etapaId) return { lead }
+
+  const now = new Date().toISOString()
+  const actualizado = await leadsDal.updateLead(lead.id, {
+    etapa_id: etapaId,
+    etapa_cambiada_at: now,
+    ultima_actividad_at: now,
+  })
+
+  if (!etapa.whaapy_stage_id || !whaapyConfigurado()) return { lead: actualizado }
+  try {
+    const contactId = await resolverContactoWhaapy(actualizado)
+    if (!contactId) return { lead: actualizado, aviso: 'Etapa guardada. El lead no está en Whaapy (sin contacto con ese teléfono), así que no se movió allá.' }
+    await moveContactToStage(contactId, etapa.whaapy_stage_id)
+    return { lead: actualizado }
+  } catch (err) {
+    const msg = err instanceof WhaapyError ? err.message : 'error'
+    return { lead: actualizado, aviso: `Etapa guardada en el CRM, pero Whaapy no la actualizó: ${msg}` }
+  }
+}

@@ -35,9 +35,9 @@ export function CategoryFilter({ hiddenCategories, onToggle, onManagerChanged }:
         <button
           onClick={() => onToggle('__none__')}
           className={`h-7 px-2.5 text-[11px] font-medium rounded-full border transition-colors cursor-pointer flex items-center gap-1.5
-            ${!hiddenCategories.has('__none__') ? 'border-[#E8872A]/30 bg-[#E8872A]/10 text-[#E8872A]' : 'border-border-primary text-text-tertiary'}`}
+            ${!hiddenCategories.has('__none__') ? 'border-orange/30 bg-orange/10 text-orange' : 'border-border-primary text-text-tertiary'}`}
         >
-          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: '#E8872A' }} />
+          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-orange)' }} />
           Sin categoria
         </button>
 

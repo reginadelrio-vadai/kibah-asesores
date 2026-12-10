@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import type { Role } from '@/types/roles'
@@ -28,7 +29,7 @@ interface RoleEditorProps {
 export function RoleEditor({ role, onClose, onSaved, onToast }: RoleEditorProps) {
   const isEdit = !!role
   const isSystem = role?.is_system ?? false
-  const isAdmin = role?.name === 'admin'
+  const isAdmin = hasFullAccess(role?.name)
 
   const [name, setName] = useState(role?.name ?? '')
   const [displayName, setDisplayName] = useState(role?.display_name ?? '')
@@ -108,7 +109,7 @@ export function RoleEditor({ role, onClose, onSaved, onToast }: RoleEditorProps)
 
             <div>
               <label className="block text-xs font-medium text-text-secondary mb-3">Permisos</label>
-              {isAdmin && <p className="text-xs text-text-tertiary mb-3">El rol admin tiene todos los permisos habilitados permanentemente.</p>}
+              {isAdmin && <p className="text-xs text-text-tertiary mb-3">Este rol tiene acceso total: todos los permisos están habilitados siempre.</p>}
 
               <div className="space-y-4">
                 {PERMISSION_GROUPS.map((group) => (

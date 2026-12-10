@@ -1,8 +1,9 @@
 import ExcelJS from 'exceljs'
 import type { CargaType } from './columns'
 import { getColumns, DATE_COLUMNS } from './columns'
+import { BRAND_HEX } from '@/lib/utils/constants'
 
-const NAVY = '1B2A4A'
+const NAVY = BRAND_HEX.navy
 
 export async function generateTemplate(type: CargaType) {
   const cols = getColumns(type)

@@ -1,0 +1,59 @@
+'use client'
+
+import { Search } from 'lucide-react'
+import { LEAD_FILTROS, LEAD_FILTRO_LABELS } from '@/lib/utils/constants'
+import type { LeadsFiltrosState } from '@/hooks/useLeadsBoard'
+import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
+
+interface Props {
+  filtros: LeadsFiltrosState
+  onChange: (f: LeadsFiltrosState) => void
+  catalogos: LeadsCatalogos
+}
+
+export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
+  const chips = Object.values(LEAD_FILTROS).filter((c) => c !== LEAD_FILTROS.SIN_ASIGNAR || catalogos.isAdmin)
+  const toggle = (c: string) =>
+    onChange({ ...filtros, chips: filtros.chips.includes(c) ? filtros.chips.filter((x) => x !== c) : [...filtros.chips, c] })
+
+  return (
+    <div className="mb-4 space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" strokeWidth={1.5} />
+          <input className="kibah-input !pl-9" value={filtros.q} onChange={(e) => onChange({ ...filtros, q: e.target.value })} placeholder="Buscar por nombre, teléfono o email" />
+        </div>
+        <select className="kibah-input !w-52" value={filtros.etapa} onChange={(e) => onChange({ ...filtros, etapa: e.target.value })} aria-label="Etapa">
+          <option value="">Todas las etapas</option>
+          {catalogos.etapas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+        </select>
+        {catalogos.isAdmin && (
+          <select className="kibah-input !w-48" value={filtros.asesor} onChange={(e) => onChange({ ...filtros, asesor: e.target.value })} aria-label="Asesor">
+            <option value="">Todos los asesores</option>
+            {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+          </select>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {chips.map((c) => {
+          const on = filtros.chips.includes(c)
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => toggle(c)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${on ? 'border-orange bg-orange text-white' : 'border-border-primary text-text-secondary hover:border-orange hover:text-text-primary'}`}
+            >
+              {LEAD_FILTRO_LABELS[c]}
+            </button>
+          )
+        })}
+        {(filtros.chips.length > 0 || filtros.q || filtros.etapa || filtros.asesor) && (
+          <button className="px-2 text-xs text-text-tertiary hover:text-text-primary" onClick={() => onChange({ q: '', etapa: '', asesor: '', chips: [] })}>
+            Limpiar filtros
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

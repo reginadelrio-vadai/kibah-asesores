@@ -9,8 +9,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PropertyPicker } from '@/components/carta-propuesta/PropertyPicker'
 import { generateCartaPdf, type CartaPropuestaData } from '@/components/carta-propuesta/generateCartaPdf'
 import { generateCartaDocx } from '@/components/carta-propuesta/generateCartaDocx'
+import { CARTA_DIRECTORES } from '@/lib/utils/constants'
 
-const DIRECTORES = ['Iñaki Gonzalez Gámiz', 'Roberto Martínez Licón']
+const DIRECTORES = CARTA_DIRECTORES
 
 // Allow digits and a single decimal point. Used for all numeric inputs.
 function sanitizeNumeric(s: string): string {

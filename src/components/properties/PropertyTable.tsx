@@ -1,5 +1,6 @@
 'use client'
 
+import { hasFullAccess } from '@/lib/utils/roles'
 import { ArrowUpDown, ArrowUp, ArrowDown, Pencil, Trash2, Check } from 'lucide-react'
 import type { Property, UserRole, ColumnVisibility } from '@/types'
 import { formatPrice, formatM2, displayValue, capitalize, formatComision } from '@/lib/utils/format'
@@ -93,7 +94,7 @@ export function PropertyTable({
   pdfSelectedIds,
   onTogglePdf,
 }: PropertyTableProps) {
-  const isAdmin = role === 'admin'
+  const isAdmin = hasFullAccess(role)
   // Acciones según el permiso del rol: el padre pasa el handler solo si se puede.
   const hasActions = !!onEdit || !!onDelete
   const visibleCols = visibleColumnNames && !isAdmin

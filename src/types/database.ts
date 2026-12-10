@@ -1,4 +1,4 @@
-export type UserRole = 'asesor' | 'admin'
+export type UserRole = 'asesor' | 'admin' | 'gerencia'
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 export interface Profile {
