@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
-import { apiFetch } from '@/lib/utils/api-client'
+import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { formatMXN } from '@/lib/utils/fechas'
 import { descargarBlob, subirAlExpediente } from '@/lib/utils/expediente-upload'
 import { CARTA_DIRECTORES } from '@/lib/utils/constants'
@@ -68,7 +68,11 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
       const archivo = `Carta_Propuesta_${lead.nombre.replace(/[^a-zA-Z0-9]+/g, '_')}_${(unidad.unidad ?? '').replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`
       descargarBlob(blob, archivo)
       await subirAlExpediente(lead.id, blob, archivo, 'carta_propuesta', { ...data, id_propiedad: unidad.id_propiedad })
-      await onChanged('Carta propuesta descargada y guardada en el expediente')
+      // La unidad cotizada define el valor del cliente en el pipeline (y en Whaapy).
+      if (valor > 0 && lead.valor !== valor) {
+        await apiFetch(`/api/leads/${lead.id}`, { method: 'PATCH', body: jsonBody({ valor }) })
+      }
+      await onChanged('Carta propuesta guardada en el expediente; el valor del lead quedó en ' + formatMXN(valor))
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo generar la carta', 'error')
     } finally {

@@ -1,0 +1,95 @@
+/** Captación de una propiedad (sql/013, kibah_crm_captaciones). */
+export interface Captacion {
+  id: string
+  folio: number
+  paso: number
+  estatus: string
+  asesor_id: string | null
+  origen: string | null
+  propietario: string
+  telefono: string | null
+  email: string | null
+  colonia: string | null
+  calle: string | null
+  alcaldia: string | null
+  precio_esperado: number | null
+  tipo_propiedad: string | null
+  operacion: string | null
+  situacion: string | null
+  caracteristicas: string | null
+  servicios: string[]
+  modalidad: string | null
+  pct_comision: number | null
+  contrato_firmado_at: string | null
+  sesion_fecha: string | null
+  sesion_hora: string | null
+  sesion_checklist: Record<string, boolean>
+  id_propiedad: string | null
+  alta_checklist: Record<string, boolean>
+  publicaciones: Record<string, string>
+  publicada_at: string | null
+  whaapy_contact_id: string | null
+  whaapy_conversation_id: string | null
+  notas: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CaptacionListItem extends Captacion {
+  asesor_nombre: string | null
+}
+
+export interface CaptacionDocumento {
+  id: string
+  captacion_id: string
+  categoria: string
+  nombre: string
+  storage_path: string
+  mime_type: string | null
+  size_bytes: number | null
+  subido_por: string | null
+  created_at: string
+}
+
+export interface CaptacionDetalle {
+  captacion: CaptacionListItem
+  documentos: CaptacionDocumento[]
+}
+
+export interface CaptacionColumna {
+  id: string
+  label: string
+  captaciones: CaptacionListItem[]
+  total: number
+  nextCursor: string | null
+}
+
+/** Propiedad de base_kibah (vía propiedades_view) para la ficha comercial. */
+export interface FichaPropiedad {
+  id: number
+  id_propiedad: string
+  nombre_kibah: string | null
+  unidad: string | null
+  precio_unidad: string | null
+  m2_totales: string | null
+  m2_habitables: string | null
+  num_recamaras: string | null
+  num_banos: string | null
+  estacionamiento: string | null
+  bodega: string | null
+  amenidades: string | null
+  direccion: string | null
+  colonia: string | null
+  alcaldia: string | null
+  disponibilidad: string | null
+  tipo_entrega: string | null
+  link_drive: string | null
+  imagen_principal: string | null
+}
+
+/** Sugerencia de la IA para un campo de la captación. */
+export interface SugerenciaCampo {
+  campo: string
+  valor: string | number
+}

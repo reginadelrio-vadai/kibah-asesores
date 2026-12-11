@@ -18,7 +18,7 @@ export function whaapyConfigurado(): boolean {
   return !!process.env.WHAAPY_API_KEY
 }
 
-async function whaapyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function whaapyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const key = process.env.WHAAPY_API_KEY
   if (!key) throw new WhaapyError('Falta configurar WHAAPY_API_KEY en el servidor.', 503)
 

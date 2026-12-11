@@ -31,7 +31,11 @@ export function LeadCard({ lead, etapa, mostrarAsesor, onOpen }: LeadCardProps) 
           <div className="truncate text-sm font-semibold text-text-primary">{lead.nombre}</div>
           <div className="truncate text-[11px] text-text-tertiary">{lead.telefono ?? lead.email ?? '—'}</div>
         </div>
-        {lead.presupuesto ? <span className="text-xs font-bold text-text-primary">{formatMXNCorto(lead.presupuesto)}</span> : null}
+        {lead.valor ? (
+          <span className="text-xs font-bold text-text-primary" title="Valor en pipeline">{formatMXNCorto(Number(lead.valor))}</span>
+        ) : lead.presupuesto ? (
+          <span className="text-xs text-text-secondary" title="Presupuesto (sin valor capturado)">{formatMXNCorto(Number(lead.presupuesto))}</span>
+        ) : null}
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
         {lead.no_leido && <Pill color="green" icon={MessageCircle}>Sin leer</Pill>}

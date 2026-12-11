@@ -3,6 +3,7 @@ import { requireAuth, isAuthError } from '@/lib/auth/permissions'
 import { errorResponse } from '@/lib/auth/lead-auth'
 import { countCompletadasDesde, getTareasPendientes } from '@/lib/dal/lead-tareas'
 import { getSugerencias } from '@/lib/services/sugerencias-service'
+import { getMiDiaFinanzas } from '@/lib/dal/mi-dia-finanzas'
 import { inicioDia } from '@/lib/utils/fechas'
 import { MI_DIA_DIAS_PROXIMOS } from '@/lib/utils/constants'
 
@@ -25,14 +26,19 @@ export async function GET(request: NextRequest) {
   const finProximos = inicioDia(MI_DIA_DIAS_PROXIMOS + 1)
 
   try {
-    const [vencidas, deHoy, proximas, completadasHoy, sugerencias] = await Promise.all([
+    const [vencidas, deHoy, proximas, completadasHoy, sugerencias, finanzas] = await Promise.all([
       getTareasPendientes(asesorId, null, new Date()),
       getTareasPendientes(asesorId, new Date(), manana),
       getTareasPendientes(asesorId, manana, finProximos),
       countCompletadasDesde(asesorId, hoy),
       getSugerencias(asesorId),
+      // Si las tablas de sql/013 aún no existen, Mi Día sigue funcionando sin este bloque.
+      getMiDiaFinanzas(asesorId).catch((e: unknown) => {
+        console.error('Mi Día finanzas:', e instanceof Error ? e.message : e)
+        return null
+      }),
     ])
-    return NextResponse.json({ vencidas, hoy: deHoy, proximas, completadasHoy, sugerencias })
+    return NextResponse.json({ vencidas, hoy: deHoy, proximas, completadasHoy, sugerencias, finanzas })
   } catch (err) {
     return errorResponse(err)
   }

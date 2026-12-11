@@ -231,6 +231,7 @@ export const WHAAPY_EVENTOS = {
   MESSAGE_SENT: 'message.sent',
   CONTACT_CREATED: 'contact.created',
   STAGE_CHANGED: 'contact.stage_changed',
+  CONTACT_UPDATED: 'contact.updated',
 } as const
 
 /** Directores de ventas que firman la carta propuesta. */
@@ -246,3 +247,5 @@ export const CRM_TABLES = {
   DESARROLLOS: 'kibah_crm_lead_desarrollos',
   DOCUMENTOS: 'kibah_crm_lead_documentos',
 } as const
+
+export * from './constants-crm'

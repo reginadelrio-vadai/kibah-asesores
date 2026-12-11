@@ -8,6 +8,7 @@ import {
   LEADS_NUEVOS_DIAS,
   LEADS_PER_COLUMN,
   LEADS_PER_PAGE,
+  RPC_PIPELINE_RESUMEN,
 } from '@/lib/utils/constants'
 import { getEtapas } from '@/lib/dal/lead-etapas'
 import type { KanbanColumna, Lead, LeadEtapa, LeadListItem } from '@/types/leads'
@@ -89,14 +90,40 @@ export async function getLeadsPage(
   }
 }
 
-/** Kanban: primera página de cada etapa con su total. */
+export interface PipelineResumen {
+  etapa_id: string
+  leads: number
+  valor: number
+}
+
+/** Leads y valor por etapa (valor del cliente o, si no hay, su presupuesto). asesorId null = todos. */
+export async function getPipelineResumen(asesorId: string | null): Promise<PipelineResumen[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.rpc(RPC_PIPELINE_RESUMEN, { p_asesor: asesorId })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as { etapa_id: string; leads: number | string; valor: number | string }[]).map((r) => ({
+    etapa_id: r.etapa_id,
+    leads: Number(r.leads) || 0,
+    valor: Number(r.valor) || 0,
+  }))
+}
+
+/** Kanban: primera página de cada etapa con su total y valor. */
 export async function getKanban(f: LeadFiltros): Promise<KanbanColumna[]> {
   const etapas = await getEtapas()
   const visibles = f.etapaId ? etapas.filter((e) => e.id === f.etapaId) : etapas
+  const sinFiltros = !f.q && (f.chips ?? []).length === 0
+  const resumen = new Map(
+    (await getPipelineResumen(f.soloAsesorId ?? f.asesorId ?? null)).map((r) => [r.etapa_id, r.valor])
+  )
   return Promise.all(
     visibles.map(async (etapa) => {
       const page = await getLeadsPage({ ...f, etapaId: etapa.id }, null, LEADS_PER_COLUMN, etapas)
-      return { etapa, leads: page.data, total: page.total, nextCursor: page.nextCursor }
+      // Con búsqueda o chips el total por etapa no aplica: se suma solo lo cargado.
+      const valor = sinFiltros
+        ? resumen.get(etapa.id) ?? 0
+        : page.data.reduce((a, l) => a + (Number(l.valor ?? l.presupuesto) || 0), 0)
+      return { etapa, leads: page.data, total: page.total, valor, nextCursor: page.nextCursor }
     })
   )
 }
@@ -212,4 +239,17 @@ export async function insertLeads(rows: LeadInsert[]): Promise<number> {
   const { error } = await supabase.from(TABLE).insert(rows)
   if (error) throw new Error(error.message)
   return rows.length
+}
+
+/** Leads cuyos teléfonos terminan en estos 10 dígitos (para ligar conversaciones de Whaapy). */
+export async function getLeadsByUltimos10(digitos: string[]): Promise<Pick<Lead, 'id' | 'nombre' | 'telefono' | 'asesor_id' | 'etapa_id'>[]> {
+  const limpios = Array.from(new Set(digitos.filter((d) => /^\d{10}$/.test(d))))
+  if (limpios.length === 0) return []
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('id, nombre, telefono, asesor_id, etapa_id')
+    .or(limpios.map((d) => `telefono.ilike.%${d}`).join(','))
+  if (error) throw new Error(error.message)
+  return (data ?? []) as Pick<Lead, 'id' | 'nombre' | 'telefono' | 'asesor_id' | 'etapa_id'>[]
 }

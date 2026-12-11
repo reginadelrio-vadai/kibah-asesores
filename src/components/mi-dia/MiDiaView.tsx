@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, Plus } from 'lucide-react'
+import { FinanzasKpis } from './FinanzasKpis'
+import type { MiDiaFinanzas } from '@/types/finanzas'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Kpi } from '@/components/ui/Kpi'
 import { Modal } from '@/components/ui/Modal'
@@ -21,6 +23,7 @@ interface MiDiaData {
   proximas: LeadTareaConLead[]
   completadasHoy: number
   sugerencias: Sugerencia[]
+  finanzas: MiDiaFinanzas | null
 }
 
 const TODOS = ''
@@ -93,6 +96,7 @@ export function MiDiaView() {
             <Kpi label={`Próximos ${MI_DIA_DIAS_PROXIMOS} días`} value={data.proximas.length} icon={CalendarDays} tone="navy" />
             <Kpi label="Completadas hoy" value={data.completadasHoy} icon={CheckCircle2} tone="green" />
           </div>
+          {data.finanzas && <FinanzasKpis f={data.finanzas} equipo={!!catalogos?.isAdmin && asesor === TODOS} />}
           <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
             <div className="space-y-5">
               {grupo('Vencidas', <AlertTriangle className="h-4 w-4 text-red-500" strokeWidth={1.5} />, data.vencidas, true, 'Sin actividades vencidas.')}

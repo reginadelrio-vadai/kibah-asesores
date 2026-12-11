@@ -6,7 +6,7 @@ import { getNotasByLead } from '@/lib/dal/lead-notas'
 import { getTareasByLead } from '@/lib/dal/lead-tareas'
 import { getDesarrollosByLead } from '@/lib/dal/lead-desarrollos'
 import { getDocumentosByLead, deleteDocumento } from '@/lib/dal/lead-documentos'
-import { cambiarEtapa, LeadError } from '@/lib/services/lead-service'
+import { cambiarEtapa, LeadError, sincronizarValor } from '@/lib/services/lead-service'
 import type { Lead } from '@/types/leads'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -48,11 +48,14 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     if (asesor_id !== undefined) patch.asesor_id = asesor_id
     // Cambiar datos del formulario cuenta como actividad (no así marcar como leído).
     if (Object.keys(resto).some((k) => k !== 'no_leido')) patch.ultima_actividad_at = new Date().toISOString()
-    if (Object.keys(patch).length > 0) await leadsDal.updateLead(id, patch)
+    if (Object.keys(patch).length > 0) {
+      const actualizado = await leadsDal.updateLead(id, patch)
+      if (resto.valor !== undefined && resto.valor !== access.lead.valor) aviso = await sincronizarValor(actualizado)
+    }
 
     if (etapa_id) {
       const fresh = await leadsDal.getLeadById(id)
-      if (fresh) aviso = (await cambiarEtapa(fresh, etapa_id)).aviso
+      if (fresh) aviso = (await cambiarEtapa(fresh, etapa_id, access.auth.userId)).aviso ?? aviso
     }
     const lead = await leadsDal.getLeadById(id)
     return NextResponse.json({ data: lead, aviso })

@@ -19,6 +19,7 @@ const numOrNull = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : N
 export function PerfilForm({ lead, onSaved, toast }: PerfilFormProps) {
   const [f, setF] = useState({
     presupuesto: lead.presupuesto ? String(lead.presupuesto) : '',
+    valor: lead.valor ? String(lead.valor) : '',
     zona: lead.zona ?? '',
     recamaras: lead.recamaras !== null ? String(lead.recamaras) : '',
     motivo: lead.motivo ?? '',
@@ -37,6 +38,7 @@ export function PerfilForm({ lead, onSaved, toast }: PerfilFormProps) {
         method: 'PATCH',
         body: jsonBody({
           presupuesto: numOrNull(f.presupuesto.replace(/[,$\s]/g, '')),
+          valor: numOrNull(f.valor.replace(/[,$\s]/g, '')),
           zona: f.zona,
           recamaras: numOrNull(f.recamaras),
           motivo: f.motivo,
@@ -61,6 +63,10 @@ export function PerfilForm({ lead, onSaved, toast }: PerfilFormProps) {
         <div>
           <label className="kibah-label">Presupuesto (MXN)</label>
           <input className="kibah-input" inputMode="numeric" value={f.presupuesto} onChange={set('presupuesto')} placeholder="5000000" />
+        </div>
+        <div>
+          <label className="kibah-label">Valor en pipeline (MXN)</label>
+          <input className="kibah-input" inputMode="numeric" value={f.valor} onChange={set('valor')} placeholder="Precio de la unidad que va a comprar" />
         </div>
         <div>
           <label className="kibah-label">Zona / colonia</label>

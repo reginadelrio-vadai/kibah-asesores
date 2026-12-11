@@ -79,9 +79,10 @@ export function useLeadsBoard(filtros: LeadsFiltrosState, vista: LeadsVista) {
     setColumnas((cols) => {
       const lead = cols.flatMap((c) => c.leads).find((l) => l.id === leadId)
       if (!lead || lead.etapa_id === etapaId) return cols
+      const v = Number(lead.valor ?? lead.presupuesto) || 0
       return cols.map((c) => {
-        if (c.etapa.id === lead.etapa_id) return { ...c, leads: c.leads.filter((l) => l.id !== leadId), total: c.total - 1 }
-        if (c.etapa.id === etapaId) return { ...c, leads: [{ ...lead, etapa_id: etapaId }, ...c.leads], total: c.total + 1 }
+        if (c.etapa.id === lead.etapa_id) return { ...c, leads: c.leads.filter((l) => l.id !== leadId), total: c.total - 1, valor: c.valor - v }
+        if (c.etapa.id === etapaId) return { ...c, leads: [{ ...lead, etapa_id: etapaId }, ...c.leads], total: c.total + 1, valor: c.valor + v }
         return c
       })
     })

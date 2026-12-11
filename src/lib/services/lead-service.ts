@@ -6,6 +6,9 @@ import {
   moveContactToStage,
   whaapyConfigurado,
 } from '@/lib/whaapy/client'
+import { setValorContacto } from '@/lib/whaapy/leads-extra'
+import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
+import { LEAD_ETAPA_APARTADO } from '@/lib/utils/constants'
 import type { Lead } from '@/types/leads'
 
 export class LeadError extends Error {
@@ -28,7 +31,7 @@ export async function resolverContactoWhaapy(lead: Lead): Promise<string | null>
  * Cambia la etapa en el CRM y la refleja en el embudo de Whaapy.
  * Si Whaapy falla, el cambio en el CRM se queda y se regresa un aviso.
  */
-export async function cambiarEtapa(lead: Lead, etapaId: string): Promise<{ lead: Lead; aviso?: string }> {
+export async function cambiarEtapa(lead: Lead, etapaId: string, userId: string | null = null): Promise<{ lead: Lead; aviso?: string }> {
   const etapas = await getEtapas()
   const etapa = etapas.find((e) => e.id === etapaId)
   if (!etapa) throw new LeadError('La etapa no existe', 400)
@@ -40,6 +43,8 @@ export async function cambiarEtapa(lead: Lead, etapaId: string): Promise<{ lead:
     etapa_cambiada_at: now,
     ultima_actividad_at: now,
   })
+  // Al llegar a Apartado nace la operación en Finanzas (no falla si ya existe).
+  if (etapaId === LEAD_ETAPA_APARTADO) await crearOperacionDesdeLead(actualizado, userId)
 
   if (!etapa.whaapy_stage_id || !whaapyConfigurado()) return { lead: actualizado }
   try {
@@ -50,5 +55,19 @@ export async function cambiarEtapa(lead: Lead, etapaId: string): Promise<{ lead:
   } catch (err) {
     const msg = err instanceof WhaapyError ? err.message : 'error'
     return { lead: actualizado, aviso: `Etapa guardada en el CRM, pero Whaapy no la actualizó: ${msg}` }
+  }
+}
+
+/** Manda el valor del lead a su contacto de Whaapy. Regresa un aviso si no se pudo. */
+export async function sincronizarValor(lead: Lead): Promise<string | undefined> {
+  if (!whaapyConfigurado()) return undefined
+  try {
+    const contactId = await resolverContactoWhaapy(lead)
+    if (!contactId) return 'Valor guardado. El lead no está en Whaapy, así que no se actualizó allá.'
+    await setValorContacto(contactId, lead.valor)
+    return undefined
+  } catch (err) {
+    const msg = err instanceof WhaapyError ? err.message : 'error'
+    return `Valor guardado en el CRM, pero Whaapy no lo actualizó: ${msg}`
   }
 }

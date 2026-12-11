@@ -12,6 +12,7 @@ export const leadDatosSchema = z.object({
   telefono: textoOpcional(30),
   email: z.string().trim().email({ message: 'Email inválido' }).max(150).nullable().optional().or(z.literal('').transform(() => null)),
   presupuesto: z.number({ error: 'Presupuesto inválido' }).nonnegative().nullable().optional(),
+  valor: z.number({ error: 'Valor inválido' }).nonnegative().nullable().optional(),
   tiempo_compra: textoOpcional(40),
   motivo: textoOpcional(40),
   zona: textoOpcional(120),

@@ -14,7 +14,14 @@ import { WhatsappTab } from './WhatsappTab'
 import { ExpedienteTab } from './ExpedienteTab'
 import { CotizacionTab } from './CotizacionTab'
 
-type TabId = 'propiedades' | 'tareas' | 'whatsapp' | 'expediente' | 'cotizacion'
+export type LeadTabId = 'propiedades' | 'tareas' | 'whatsapp' | 'expediente' | 'cotizacion'
+type TabId = LeadTabId
+const TAB_IDS: readonly string[] = ['propiedades', 'tareas', 'whatsapp', 'expediente', 'cotizacion']
+
+/** Valida el ?tab= de la URL. */
+export function parseLeadTab(v: string | null): LeadTabId | undefined {
+  return v && TAB_IDS.includes(v) ? (v as LeadTabId) : undefined
+}
 
 interface LeadModalProps {
   leadId: string
@@ -23,11 +30,13 @@ interface LeadModalProps {
   /** El lead cambió (etapa, asesor, tareas...): refrescar la lista de atrás. */
   onChanged: () => void
   toast: (msg: string, type?: 'success' | 'error' | 'warning') => void
+  /** Pestaña con la que abre (p. ej. 'whatsapp' desde "Ver conversaciones"). */
+  tabInicial?: LeadTabId
 }
 
-export function LeadModal({ leadId, catalogos, onClose, onChanged, toast }: LeadModalProps) {
+export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabInicial }: LeadModalProps) {
   const { detalle, error, reload } = useLeadDetalle(leadId)
-  const [tab, setTab] = useState<TabId>('propiedades')
+  const [tab, setTab] = useState<TabId>(tabInicial ?? 'propiedades')
   const [saving, setSaving] = useState(false)
 
   const lead = detalle?.lead

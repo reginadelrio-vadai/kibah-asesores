@@ -20,6 +20,8 @@ export interface Lead {
   etapa_id: string
   asesor_id: string | null
   presupuesto: number | null
+  /** Valor del cliente en el pipeline (MXN). */
+  valor: number | null
   tiempo_compra: string | null
   motivo: string | null
   zona: string | null
@@ -146,6 +148,8 @@ export interface KanbanColumna {
   etapa: LeadEtapa
   leads: LeadListItem[]
   total: number
+  /** Suma del valor (o presupuesto) de todos los leads de la etapa. */
+  valor: number
   nextCursor: string | null
 }
 

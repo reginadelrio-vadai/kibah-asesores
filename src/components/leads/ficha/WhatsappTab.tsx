@@ -9,7 +9,9 @@ import type { ChatMensaje, LeadListItem } from '@/types/leads'
 import type { ToastFn } from './types'
 
 interface Props {
-  lead: LeadListItem
+  lead: Pick<LeadListItem, 'id'>
+  /** Ruta de la API del chat (default: la del lead). Captación usa la suya. */
+  apiUrl?: string
   whaapy: boolean
   onChanged: (msg?: string, type?: 'success' | 'error' | 'warning') => Promise<void>
   toast: ToastFn
@@ -25,7 +27,8 @@ interface ChatResp {
 }
 
 /** Conversación de WhatsApp del lead, leída y enviada por la API de Whaapy. */
-export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
+export function WhatsappTab({ lead, apiUrl, whaapy, onChanged, toast }: Props) {
+  const url = apiUrl ?? `/api/leads/${lead.id}/whatsapp`
   const [chat, setChat] = useState<ChatResp | null>(null)
   const [mensajes, setMensajes] = useState<ChatMensaje[]>([])
   const [texto, setTexto] = useState('')
@@ -35,14 +38,14 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
 
   const cargar = useCallback(async () => {
     try {
-      const r = await apiFetch<ChatResp>(`/api/leads/${lead.id}/whatsapp`)
+      const r = await apiFetch<ChatResp>(url)
       setChat(r)
       setMensajes(Array.isArray(r.data) ? r.data : [])
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el chat')
     }
-  }, [lead.id])
+  }, [url])
 
   useEffect(() => {
     if (!whaapy) return
@@ -57,7 +60,7 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
 
   const anteriores = async () => {
     if (!chat?.oldest) return
-    const r = await apiFetch<ChatResp>(`/api/leads/${lead.id}/whatsapp?before=${chat.oldest}`)
+    const r = await apiFetch<ChatResp>(`${url}?before=${chat.oldest}`)
     setMensajes((p) => [...(Array.isArray(r.data) ? r.data : []), ...p])
     setChat((c) => (c ? { ...c, hasMore: r.hasMore, oldest: r.oldest } : c))
   }
@@ -66,7 +69,7 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
     if (!texto.trim()) return
     setEnviando(true)
     try {
-      await apiFetch(`/api/leads/${lead.id}/whatsapp`, { method: 'POST', body: jsonBody({ content: texto.trim() }) })
+      await apiFetch(url, { method: 'POST', body: jsonBody({ content: texto.trim() }) })
       setTexto('')
       await cargar()
       await onChanged()
@@ -86,7 +89,7 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
     )
   }
   if (!chat && !error) return <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-orange" strokeWidth={1.5} /></div>
-  if (chat?.sinTelefono) return <p className="py-8 text-center text-sm text-text-secondary">El lead no tiene teléfono. Captúralo para ver su conversación.</p>
+  if (chat?.sinTelefono) return <p className="py-8 text-center text-sm text-text-secondary">No hay teléfono capturado. Captúralo para ver su conversación.</p>
 
   return (
     <div className="flex h-[480px] flex-col overflow-hidden rounded-xl border border-border-primary">

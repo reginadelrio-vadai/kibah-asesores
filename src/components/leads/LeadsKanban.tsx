@@ -19,8 +19,7 @@ export function LeadsKanban({ columnas, mostrarAsesor, onOpen, onMover, onMas }:
 
   return (
     <div className="flex gap-3 overflow-x-auto pb-3">
-      {columnas.map(({ etapa, leads, total, nextCursor }) => {
-        const monto = leads.reduce((a, l) => a + (l.presupuesto ?? 0), 0)
+      {columnas.map(({ etapa, leads, total, valor: monto, nextCursor }) => {
         return (
           <div
             key={etapa.id}
@@ -40,7 +39,7 @@ export function LeadsKanban({ columnas, mostrarAsesor, onOpen, onMover, onMas }:
                 <span className="truncate text-xs font-semibold text-text-primary">{etapa.nombre}</span>
                 <span className="rounded-full bg-bg-primary px-1.5 text-[10px] font-bold text-text-secondary">{total}</span>
               </div>
-              {monto > 0 && <span className="text-[10px] text-text-tertiary">{formatMXNCorto(monto)}</span>}
+              {monto > 0 && <span className="text-[11px] font-semibold text-text-secondary" title="Valor de los leads en esta etapa">{formatMXNCorto(monto)}</span>}
             </div>
             <div className="flex max-h-[calc(100vh-300px)] min-h-[80px] flex-col gap-2 overflow-y-auto">
               {leads.map((l) => <LeadCard key={l.id} lead={l} etapa={etapa} mostrarAsesor={mostrarAsesor} onOpen={onOpen} />)}

@@ -37,7 +37,7 @@ export function getCrmNav(isAdmin: boolean): NavItem[] {
   return [
     { label: 'Mi Día', href: ROUTES.MI_DIA, icon: LayoutDashboard },
     { label: 'Leads', href: ROUTES.LEADS, icon: Users },
-    { label: 'Captación', href: ROUTES.CAPTACION, icon: Home, pronto: true },
+    { label: 'Captación', href: ROUTES.CAPTACION, icon: Home },
     { label: 'Propiedades', href: ROUTES.PROPIEDADES, icon: Building2, permission: 'propiedades.view' },
     { label: 'Calendario', href: isAdmin ? ROUTES.ADMIN_CALENDARIO : ROUTES.CALENDARIO, icon: Calendar, permission: 'calendario.view' },
     { label: 'PDF', href: ROUTES.PDF, icon: FileText, permission: 'pdf.view' },
@@ -48,9 +48,9 @@ export function getCrmNav(isAdmin: boolean): NavItem[] {
 }
 
 export const ADMIN_NAV: NavItem[] = [
-  { label: 'Finanzas', href: ROUTES.ADMIN_FINANZAS, icon: Wallet, pronto: true, adminOnly: true },
-  { label: 'Marketing ROI', href: ROUTES.ADMIN_MARKETING, icon: BarChart3, pronto: true, adminOnly: true },
-  { label: 'Reparto comisiones', href: ROUTES.ADMIN_REPARTO, icon: Percent, pronto: true, adminOnly: true },
+  { label: 'Finanzas', href: ROUTES.ADMIN_FINANZAS, icon: Wallet, adminOnly: true },
+  { label: 'Marketing ROI', href: ROUTES.ADMIN_MARKETING, icon: BarChart3, adminOnly: true },
+  { label: 'Reparto comisiones', href: ROUTES.ADMIN_REPARTO, icon: Percent, adminOnly: true },
   { label: 'Desarrollos', href: ROUTES.ADMIN_DESARROLLOS, icon: Landmark, permission: 'desarrollos.view' },
   // Oculto: las unidades ahora se cargan desde cada Desarrollo ("Subir unidades por PDF").
   // La página /dashboard/admin/carga-masiva sigue existiendo; para volver a mostrarla, agregar aquí

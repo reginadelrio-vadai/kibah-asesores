@@ -1,7 +1,9 @@
 import * as leadsDal from '@/lib/dal/leads'
 import { getEtapaByWhaapyId, getEtapas, syncEtapasDesdeWhaapy } from '@/lib/dal/lead-etapas'
 import { listContacts, listStages, type WhaapyContact } from '@/lib/whaapy/client'
-import { LEAD_ETAPA_NUEVO, LEAD_ORIGENES, WHAAPY_EVENTOS, WHAAPY_SYNC_MAX_PAGES } from '@/lib/utils/constants'
+import { procesarContactoCaptacion } from '@/lib/services/captacion-sync'
+import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
+import { LEAD_ETAPA_APARTADO, LEAD_ETAPA_NUEVO, LEAD_ORIGENES, WHAAPY_EVENTOS, WHAAPY_SYNC_MAX_PAGES } from '@/lib/utils/constants'
 
 const ORIGEN_WHAAPY = LEAD_ORIGENES[1]
 const ultimos10 = (tel: string | null | undefined) => (tel ?? '').replace(/\D/g, '').slice(-10)
@@ -49,7 +51,8 @@ export async function sincronizarContactos(cursor: string | null): Promise<SyncR
       const existente = porContacto.get(c.id)
       if (existente) {
         if (existente.etapa_id !== etapaId) {
-          await leadsDal.updateLead(existente.id, { etapa_id: etapaId, etapa_cambiada_at: new Date().toISOString() })
+          const lead = await leadsDal.updateLead(existente.id, { etapa_id: etapaId, etapa_cambiada_at: new Date().toISOString() })
+          if (etapaId === LEAD_ETAPA_APARTADO) await crearOperacionDesdeLead(lead, null)
           actualizados++
         }
         continue
@@ -130,7 +133,8 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
       const now = new Date().toISOString()
       if (lead) {
         if (lead.etapa_id === etapaId) return 'sin cambios'
-        await leadsDal.updateLead(lead.id, { etapa_id: etapaId, etapa_cambiada_at: now })
+        const actualizado = await leadsDal.updateLead(lead.id, { etapa_id: etapaId, etapa_cambiada_at: now })
+        if (etapaId === LEAD_ETAPA_APARTADO) await crearOperacionDesdeLead(actualizado, null)
         return 'etapa actualizada'
       }
       if (!contactId) return 'sin contacto'
@@ -155,6 +159,10 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
         whaapy_conversation_id: str(d.conversation_id) ?? lead.whaapy_conversation_id,
       })
       return 'mensaje registrado'
+    }
+    case WHAAPY_EVENTOS.CONTACT_UPDATED: {
+      // Captación: el contacto recibió el tag de propietario a captar.
+      return procesarContactoCaptacion(contactId, d.updated_fields)
     }
     default:
       return 'ignorado'
