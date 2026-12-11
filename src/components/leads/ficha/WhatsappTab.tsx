@@ -37,7 +37,7 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
     try {
       const r = await apiFetch<ChatResp>(`/api/leads/${lead.id}/whatsapp`)
       setChat(r)
-      setMensajes([...r.data].reverse())
+      setMensajes(Array.isArray(r.data) ? r.data : [])
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el chat')
@@ -58,7 +58,7 @@ export function WhatsappTab({ lead, whaapy, onChanged, toast }: Props) {
   const anteriores = async () => {
     if (!chat?.oldest) return
     const r = await apiFetch<ChatResp>(`/api/leads/${lead.id}/whatsapp?before=${chat.oldest}`)
-    setMensajes((p) => [...[...r.data].reverse(), ...p])
+    setMensajes((p) => [...(Array.isArray(r.data) ? r.data : []), ...p])
     setChat((c) => (c ? { ...c, hasMore: r.hasMore, oldest: r.oldest } : c))
   }
 

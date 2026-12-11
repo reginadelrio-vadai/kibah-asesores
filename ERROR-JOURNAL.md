@@ -72,3 +72,9 @@
 - **Causa:** En Zod v4 el `transform` corre también cuando la llave falta (recibe `undefined`) y su resultado se agrega al objeto.
 - **Fix:** Poner el transform antes de `.optional()`: `z.string().trim().max(n).transform(v => v || null).nullable().optional()`. Así la llave ausente sigue ausente.
 - **Regla:** En schemas de actualización parcial, `.optional()` va al final, después de cualquier `transform`. Probar con `schema.parse({})` que regrese `{}`.
+
+## 13. Chat de WhatsApp tumbaba la página ("Application error: a client-side exception") (2026-12-10)
+- **Error:** Al abrir la pestaña WhatsApp de un lead en producción, la página entera mostraba "Application error: a client-side exception has occurred".
+- **Causa:** Los mensajes de Whaapy se pasaban tal cual a la UI asumiendo la forma de la documentación. Si un mensaje traía `content` como objeto (plantillas, botones), sin fecha o con otros nombres de campo, React fallaba al pintar un objeto o `Intl.DateTimeFormat` lanzaba `RangeError: Invalid time value`, y sin error boundary eso tumba toda la página.
+- **Fix:** `src/lib/whaapy/mensajes.ts` normaliza cada mensaje en el servidor (texto siempre string o null, fecha válida, dirección, id) y acepta `data: []`, `data.messages` o `messages`. `getMessages` regresa en orden cronológico. `formatFechaHora` regresa '' con fecha inválida y la UI valida que `data` sea arreglo.
+- **Regla:** Toda respuesta de una API externa se normaliza en el servidor a nuestro tipo antes de llegar a un componente. Nunca pasar un campo externo directo a JSX ni a `Intl` sin validar.

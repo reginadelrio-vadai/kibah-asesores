@@ -25,6 +25,7 @@ export function haceDias(dias: number, now = new Date()): Date {
 /** "hoy 10:30", "mañana 09:00", "lun 12 dic 16:00". */
 export function formatFechaHora(iso: string): string {
   const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
   const hora = new Intl.DateTimeFormat('es-MX', { timeZone: APP_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false }).format(d)
   const dia = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE }).format(d)
   const hoy = hoyLocal()

@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     }
     const page = await getMessages(conversationId, request.nextUrl.searchParams.get('before'))
     if (lead.no_leido) await updateLead(id, { no_leido: false })
-    return NextResponse.json({ configurado: true, data: page.data, hasMore: page.meta?.hasMore ?? false, oldest: page.meta?.oldestMessageId ?? null })
+    return NextResponse.json({ configurado: true, data: page.data, hasMore: page.hasMore, oldest: page.oldestMessageId })
   } catch (err) {
     return errorResponse(err)
   }

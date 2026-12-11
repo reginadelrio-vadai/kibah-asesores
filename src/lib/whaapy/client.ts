@@ -1,5 +1,6 @@
 import { WHAAPY_API_URL, WHAAPY_MENSAJES_LIMIT } from '@/lib/utils/constants'
 import type { ChatMensaje } from '@/types/leads'
+import { extraerMensajes, normalizarMensaje } from './mensajes'
 
 /**
  * Cliente de la API de Whaapy (docs.whaapy.com). Solo servidor: usa WHAAPY_API_KEY.
@@ -121,15 +122,24 @@ export async function getConversationByPhone(phone: string): Promise<WhaapyConve
 }
 
 interface MessagesPage {
+  /** En orden cronológico (más viejo primero). */
   data: ChatMensaje[]
-  meta: { hasMore: boolean; oldestMessageId: string | null }
+  hasMore: boolean
+  oldestMessageId: string | null
 }
 
-/** Mensajes de una conversación, del más nuevo al más viejo. `before` = id del más viejo ya cargado. */
+/** Mensajes de una conversación. `before` = id del más viejo ya cargado. */
 export async function getMessages(conversationId: string, before?: string | null): Promise<MessagesPage> {
   const qs = new URLSearchParams({ limit: String(WHAAPY_MENSAJES_LIMIT) })
   if (before) qs.set('before', before)
-  return whaapyFetch<MessagesPage>(`/conversations/v1/${encodeURIComponent(conversationId)}/messages?${qs.toString()}`)
+  const body = await whaapyFetch<Record<string, unknown>>(`/conversations/v1/${encodeURIComponent(conversationId)}/messages?${qs.toString()}`)
+  const data = extraerMensajes(body)
+    .map(normalizarMensaje)
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+  const meta = (body.meta && typeof body.meta === 'object' ? body.meta : body.pagination ?? {}) as Record<string, unknown>
+  const hasMore = meta.hasMore === true || meta.has_more === true
+  const oldest = meta.oldestMessageId ?? meta.oldest_message_id
+  return { data, hasMore, oldestMessageId: typeof oldest === 'string' ? oldest : (data[0]?.id ?? null) }
 }
 
 interface SendResult {
