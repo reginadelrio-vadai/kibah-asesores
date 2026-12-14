@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import { apiFetch } from '@/lib/utils/api-client'
 import { formatMXN } from '@/lib/utils/fechas'
-import { CAPTACION_CAMPOS_IA } from '@/lib/utils/constants-captacion'
+import { CAPTACION_CAMPOS_IA, CAPTACION_CAMPOS_IA_NUMERICOS } from '@/lib/utils/constants-captacion'
+
+const NUMERICOS: readonly string[] = CAPTACION_CAMPOS_IA_NUMERICOS
 import type { Captacion, SugerenciaCampo } from '@/types/captacion'
 import { numOrNull, type CaptacionTabProps } from '../types'
 
@@ -19,7 +21,7 @@ interface Props {
 function actual(c: Captacion, campo: string): string {
   const v = (c as unknown as Record<string, unknown>)[campo]
   if (v === null || v === undefined || v === '') return '—'
-  if (campo === 'precio_esperado') return formatMXN(Number(v))
+  if (campo.startsWith('precio')) return formatMXN(Number(v))
   return String(v)
 }
 
@@ -50,7 +52,7 @@ export function LlenarDesdeChat({ captacion: c, guardar, toast }: Props) {
     const usar = (filas ?? []).filter((f) => f.usar && f.valor.trim())
     if (usar.length === 0) { toast('Marca al menos un campo para aplicar', 'warning'); return }
     const patch: Record<string, unknown> = {}
-    for (const f of usar) patch[f.campo] = f.campo === 'precio_esperado' ? numOrNull(f.valor) : f.valor.trim()
+    for (const f of usar) patch[f.campo] = NUMERICOS.includes(f.campo) ? numOrNull(f.valor) : f.valor.trim()
     setAplicando(true)
     if (await guardar(patch, `${usar.length} campo${usar.length > 1 ? 's' : ''} llenado${usar.length > 1 ? 's' : ''} desde el chat`)) setFilas(null)
     setAplicando(false)

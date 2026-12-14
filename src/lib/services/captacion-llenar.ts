@@ -10,7 +10,7 @@ import {
   CAPTACION_SITUACIONES,
   CAPTACION_TIPOS_PROPIEDAD,
 } from '@/lib/utils/constants'
-import { CAPTACION_CAMPOS_IA } from '@/lib/utils/constants-captacion'
+import { CAPTACION_CAMPOS_IA, CAPTACION_CAMPOS_IA_NUMERICOS } from '@/lib/utils/constants-captacion'
 import type { Captacion, SugerenciaCampo } from '@/types/captacion'
 import type { ChatMensaje } from '@/types/leads'
 
@@ -32,6 +32,16 @@ const salidaSchema = z.object({
   tipo_propiedad: z.string().nullable(),
   operacion: z.string().nullable(),
   situacion: z.string().nullable(),
+  estado: z.string().nullable(),
+  codigo_postal: z.string().nullable(),
+  horario_contacto: z.string().nullable(),
+  precio_renta: z.number().nullable(),
+  superficie_construida: z.number().nullable(),
+  m2_habitables: z.number().nullable(),
+  recamaras: z.number().nullable(),
+  banos: z.number().nullable(),
+  estacionamientos: z.number().nullable(),
+  orientacion: z.string().nullable(),
   caracteristicas: z.string().nullable(),
 })
 
@@ -44,7 +54,11 @@ Reglas:
 - tipo_propiedad: una de ${CAPTACION_TIPOS_PROPIEDAD.join(', ')}, o null.
 - operacion: "venta" o "renta", o null.
 - situacion: "desocupada", "habilitada" o "rentada", o null.
-- caracteristicas: resumen breve en español (recámaras, baños, m², estacionamientos, amenidades, estado), o null.`
+- precio_renta: renta mensual en pesos, número sin formato, o null.
+- superficie_construida, m2_habitables: metros cuadrados como número, o null.
+- recamaras, banos, estacionamientos: números (medio baño = 0.5), o null.
+- estado: entidad federativa (ej. "CDMX", "Estado de México"); codigo_postal: 5 dígitos; horario_contacto: cuándo prefiere que lo contacten.
+- caracteristicas: notas breves en español de lo que no cubren los otros campos (amenidades, estado de conservación), o null.`
 
 /** Últimos mensajes de la conversación con el propietario, del más viejo al más nuevo. */
 async function leerChat(c: Captacion): Promise<ChatMensaje[]> {
@@ -103,7 +117,11 @@ export async function llenarDesdeChat(c: Captacion): Promise<SugerenciaCampo[]> 
     tipo_propiedad: enLista(out.tipo_propiedad, CAPTACION_TIPOS_PROPIEDAD),
     operacion: enLista(out.operacion, CAPTACION_OPERACIONES),
     situacion: enLista(out.situacion, CAPTACION_SITUACIONES),
-    precio_esperado: out.precio_esperado && out.precio_esperado > 0 ? Math.round(out.precio_esperado) : null,
+  }
+  // Números: solo positivos; los precios sin centavos.
+  for (const k of CAPTACION_CAMPOS_IA_NUMERICOS) {
+    const v = out[k]
+    limpio[k] = typeof v === 'number' && v > 0 ? (k.startsWith('precio') ? Math.round(v) : v) : null
   }
   return Object.keys(CAPTACION_CAMPOS_IA)
     .map((campo) => ({ campo, valor: limpio[campo] }))

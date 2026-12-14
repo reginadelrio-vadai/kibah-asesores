@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Link2, Loader2, PlusCircle, Search, Unlink } from 'lucide-react'
+import { FileDown, FileSpreadsheet, Link2, Loader2, PlusCircle, Search, Unlink } from 'lucide-react'
 import { apiFetch } from '@/lib/utils/api-client'
 import { UNIDADES_SEARCH_DEBOUNCE_MS } from '@/lib/utils/constants'
 import { displayValue, formatPrice } from '@/lib/utils/format'
 import type { FichaPropiedad } from '@/types/captacion'
 import type { CaptacionTabProps } from '../types'
 import { FichaComercial, FichaCaptacion } from './FichaComercial'
-import { propiedadDesdeCaptacion } from './propiedadDesdeCaptacion'
+import { formPropiedadDesdeCaptacion } from '@/lib/utils/captacion-propiedad'
+import { CAPTACION_PDFS } from '@/lib/utils/constants-captacion'
+import { descargarArchivo } from './descargas'
 
 // El formulario de Propiedades solo se descarga si alguien da de alta desde aquí.
 const PropertyForm = dynamic(() => import('@/components/properties/PropertyForm').then((m) => m.PropertyForm))
@@ -29,6 +31,7 @@ export function FichaTab({ detalle, guardar, toast, puedeDarAlta }: Props) {
   const [resultados, setResultados] = useState<FichaPropiedad[] | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [dandoAlta, setDandoAlta] = useState(false)
+  const [bajandoTemplate, setBajandoTemplate] = useState(false)
 
   useEffect(() => {
     if (!c.id_propiedad) return
@@ -68,6 +71,17 @@ export function FichaTab({ detalle, guardar, toast, puedeDarAlta }: Props) {
 
   const ligada = c.id_propiedad ? ficha : null
 
+  const template = async () => {
+    setBajandoTemplate(true)
+    try {
+      await descargarArchivo(`/api/captaciones/${c.id}/template-carga`, `Carga-propiedad-folio-${c.folio}.xlsx`)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No se pudo generar el template', 'error')
+    } finally {
+      setBajandoTemplate(false)
+    }
+  }
+
   /** Recién creada en Propiedades: se liga sola a la captación. */
   const creada = async (p?: { id_propiedad?: string | null }) => {
     if (!p?.id_propiedad) return
@@ -93,6 +107,21 @@ export function FichaTab({ detalle, guardar, toast, puedeDarAlta }: Props) {
             </div>
           </>
         )}
+
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-primary p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-text-primary">Integración de información</h3>
+            <p className="text-xs text-text-secondary">Requisitos de Kibah para dar de alta una propiedad y el template de carga con lo capturado en esta captación.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a className="kibah-btn-secondary" href={CAPTACION_PDFS.REQUISITOS} target="_blank" rel="noopener noreferrer" download>
+              <FileDown className="h-4 w-4" strokeWidth={1.5} />Requisitos (PDF)
+            </a>
+            <button className="kibah-btn-secondary" disabled={bajandoTemplate} onClick={template}>
+              {bajandoTemplate ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />}Template de carga (Excel)
+            </button>
+          </div>
+        </section>
 
         {!c.id_propiedad && (
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-primary p-4">
@@ -139,7 +168,7 @@ export function FichaTab({ detalle, guardar, toast, puedeDarAlta }: Props) {
 
       {dandoAlta && (
         <PropertyForm
-          prefill={propiedadDesdeCaptacion(c)}
+          prefill={formPropiedadDesdeCaptacion(c)}
           onClose={() => setDandoAlta(false)}
           onSuccess={creada}
           onToast={(m, t) => toast(m, t)}

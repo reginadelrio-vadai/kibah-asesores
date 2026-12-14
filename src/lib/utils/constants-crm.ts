@@ -79,19 +79,31 @@ export const CAPTACION_SERVICIOS = [
   'Publicación en portales',
   'Campaña en redes sociales',
 ] as const
+/** Manual de Corretaje, paso 7. */
 export const CAPTACION_CHECKLIST_SESION = [
-  'Propiedad limpia y ordenada',
-  'Luces encendidas y cortinas abiertas',
-  'Fotografías de todos los espacios',
-  'Video recorrido',
-  'Tomas de dron / fachada',
-  'Medidas y planos',
+  'Propiedad en condiciones adecuadas para la sesión',
+  'Fotografías profesionales',
+  'Video de la propiedad (cuando corresponda)',
+  'Material adicional para redes sociales y comercialización',
 ] as const
+/** Manual de Corretaje, paso 9: validación del asesor antes del alta. */
 export const CAPTACION_CHECKLIST_ALTA = [
-  'Propiedad dada de alta en el sistema',
-  'Fotos y video cargados',
-  'Ficha comercial revisada',
-  'Precio y comisión confirmados',
+  'La información es correcta',
+  'El precio está actualizado',
+  'Las características coinciden con la documentación',
+  'Las fotografías son las autorizadas',
+  'La descripción está completa',
+  'Los datos de contacto son correctos',
+] as const
+/** Manual de Corretaje, paso 6. */
+export const CAPTACION_CHECKLIST_CONTRATO = [
+  'Recopilar la documentación',
+  'Verificar que esté completa',
+  'Elaboración del contrato',
+  'Enviar el contrato al propietario y a dirección',
+  'Resolver dudas generales',
+  'Dar seguimiento a la firma',
+  'Confirmar la formalización correcta',
 ] as const
 export const CAPTACION_PORTALES = ['Web Kibah', 'Inmuebles24', 'Lamudi', 'Vivanuncios', 'Facebook Marketplace', 'Instagram'] as const
 export const CAPTACION_DOC_CATEGORIAS: Record<string, string> = {

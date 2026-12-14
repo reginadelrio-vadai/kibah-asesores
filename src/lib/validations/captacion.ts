@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CAPTACION_TIPOS_PERSONA } from '@/lib/utils/constants-captacion'
 import {
   CAPTACION_DOC_CATEGORIAS,
   CAPTACION_ESTATUS,
@@ -34,6 +35,25 @@ export const captacionDatosSchema = z.object({
   situacion: enumOpcional(CAPTACION_SITUACIONES),
   caracteristicas: texto(4000),
   notas: texto(4000),
+  // Solicitud de información
+  estado: texto(80),
+  codigo_postal: texto(10),
+  zona: texto(120),
+  horario_contacto: texto(120),
+  superficie_construida: numero,
+  m2_habitables: numero,
+  m2_balcon: numero,
+  m2_terraza: numero,
+  recamaras: numero,
+  banos: numero,
+  estacionamientos: numero,
+  bodegas: numero,
+  niveles: numero,
+  orientacion: texto(60),
+  antiguedad_anos: numero,
+  cuarto_servicio: z.boolean().nullable().optional(),
+  adicionales: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  precio_renta: numero,
 })
 
 export const captacionCreateSchema = captacionDatosSchema.extend({
@@ -57,7 +77,17 @@ export const captacionUpdateSchema = captacionDatosSchema.partial().extend({
   sesion_checklist: checklist.optional(),
   id_propiedad: texto(60),
   alta_checklist: checklist.optional(),
+  contrato_checklist: checklist.optional(),
   publicaciones: z.record(z.string().max(60), z.string().trim().max(500)).optional(),
+  // Contrato de corretaje
+  tipo_persona: enumOpcional(CAPTACION_TIPOS_PERSONA),
+  rfc_propietario: texto(20),
+  domicilio_propietario: texto(300),
+  representante: texto(150),
+  datos_registrales: texto(300),
+  cuenta_predial: texto(60),
+  vigencia_meses: z.number().int().min(1).max(60).nullable().optional(),
+  periodicidad_informes: texto(40),
 })
 
 export const captacionesQuerySchema = z.object({

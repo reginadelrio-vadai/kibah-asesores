@@ -28,11 +28,40 @@ export interface Captacion {
   sesion_checklist: Record<string, boolean>
   id_propiedad: string | null
   alta_checklist: Record<string, boolean>
+  contrato_checklist: Record<string, boolean>
   publicaciones: Record<string, string>
   publicada_at: string | null
   whaapy_contact_id: string | null
   whaapy_conversation_id: string | null
   notas: string | null
+  // Solicitud de información (sql/015)
+  estado: string | null
+  codigo_postal: string | null
+  zona: string | null
+  horario_contacto: string | null
+  superficie_construida: number | null
+  m2_habitables: number | null
+  m2_balcon: number | null
+  m2_terraza: number | null
+  recamaras: number | null
+  banos: number | null
+  estacionamientos: number | null
+  bodegas: number | null
+  niveles: number | null
+  orientacion: string | null
+  antiguedad_anos: number | null
+  cuarto_servicio: boolean | null
+  adicionales: string[]
+  precio_renta: number | null
+  // Contrato de corretaje (sql/015)
+  tipo_persona: string | null
+  rfc_propietario: string | null
+  domicilio_propietario: string | null
+  representante: string | null
+  datos_registrales: string | null
+  cuenta_predial: string | null
+  vigencia_meses: number | null
+  periodicidad_informes: string | null
   created_by: string | null
   created_at: string
   updated_at: string
