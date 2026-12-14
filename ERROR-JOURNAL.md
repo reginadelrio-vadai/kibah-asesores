@@ -114,3 +114,9 @@
 - **Causa:** crm.kibah.com.mx pasa por Cloudflare antes de Vercel. Las respuestas 502/503 de la API se reemplazaban por una página de Cloudflare sin JSON, así que `apiFetch` no encontraba `error`.
 - **Fix:** Los errores de Whaapy responden con 424 (`WHAAPY_ERROR_STATUS`), que Cloudflare deja pasar. Además, la bandeja reintenta una vez con el límite por defecto de Whaapy.
 - **Regla:** Para errores de servicios externos no usar 502/503/504 en las API routes: detrás de Cloudflare se pierde el cuerpo. Usar 424 (o 4xx) con `{ error }`.
+
+## 20. Whaapy truena al listar conversaciones (GET /conversations/v1) (2026-12-14)
+- **Error:** La bandeja mostraba "Whaapy: Failed query: select … where conversations.id = $7 … params: …,v1,… (500)" con el SQL completo de Whaapy.
+- **Causa:** Bug del lado de Whaapy. Su servidor enruta `GET /conversations/v1` (la ruta documentada para listar) como "obtener la conversación con id `v1`", y su base de datos falla. Además, `whaapyFetch` pasaba el mensaje crudo, SQL incluido, a la pantalla.
+- **Fix:** `listConversaciones` prueba variantes de la ruta (`/conversations/v1/`, `/conversations`, `/conversations/v1`) y recuerda la que responde con una lista. Los mensajes "Failed query…" se cambian por "error interno de Whaapy" y el detalle (truncado) queda solo en los logs.
+- **Regla:** No mostrar el texto crudo de errores de APIs externas: truncarlo y filtrar SQL o trazas. Si un endpoint documentado falla por un bug del proveedor, reportarlo al proveedor y tener una ruta alterna.

@@ -49,8 +49,10 @@ export async function whaapyFetch<T>(path: string, init: RequestInit = {}): Prom
     if (res.status === 404) throw new WhaapyError('No encontrado en Whaapy.', 404)
     if (res.status === 429) throw new WhaapyError('Whaapy está limitando las peticiones. Intenta en un minuto.', 429)
     // Whaapy a veces responde sin "message" (o vacío): mostrar al menos el código real.
-    const msg = (typeof body.message === 'string' && body.message) || (typeof body.error === 'string' && body.error) || ''
-    console.error('[whaapy]', init.method ?? 'GET', path.split('?')[0], res.status, msg || '(sin mensaje)')
+    const crudo = (typeof body.message === 'string' && body.message) || (typeof body.error === 'string' && body.error) || ''
+    // Whaapy a veces regresa su SQL completo en el mensaje: no mostrarlo en pantalla.
+    const msg = crudo.startsWith('Failed query') ? 'error interno de Whaapy' : crudo.slice(0, 200)
+    console.error('[whaapy]', init.method ?? 'GET', path.split('?')[0], res.status, crudo.slice(0, 500) || '(sin mensaje)')
     throw new WhaapyError(msg ? `Whaapy: ${msg} (${res.status})` : `Whaapy respondió con error ${res.status}. Intenta de nuevo en un momento.`, WHAAPY_ERROR_STATUS, code)
   }
   return body as T

@@ -1,4 +1,4 @@
-import { WHAAPY_CAMPO_VALOR, WHAAPY_CONVERSACIONES_LIMIT, WHAAPY_CONVERSACIONES_LIMIT_MIN } from '@/lib/utils/constants'
+import { WHAAPY_CAMPO_VALOR, WHAAPY_CONVERSACIONES_LIMIT } from '@/lib/utils/constants'
 import { whaapyFetch } from './client'
 
 /**
@@ -47,21 +47,39 @@ export function normalizarConversacion(raw: unknown): ConversacionResumen | null
   }
 }
 
-/** Bandeja de Whaapy (GET /conversations/v1), las más recientes primero. */
+/**
+ * Rutas para listar conversaciones. La documentada (GET /conversations/v1) la resuelve Whaapy como
+ * "conversación con id v1" y truena con 500; se prueban variantes y se recuerda la que responde.
+ */
+const RUTAS_LISTA = ['/conversations/v1/', '/conversations', '/conversations/v1'] as const
+let rutaLista: string | null = null
+
+function extraerLista(body: Record<string, unknown>): unknown[] | null {
+  if (Array.isArray(body.data)) return body.data
+  if (Array.isArray(body.conversations)) return body.conversations
+  return null
+}
+
+/** Bandeja de Whaapy, las más recientes primero. */
 export async function listConversaciones(search?: string | null): Promise<ConversacionResumen[]> {
-  const url = (limit: number) => {
-    const qs = new URLSearchParams({ limit: String(limit) })
-    if (search) qs.set('search', search)
-    return `/conversations/v1?${qs.toString()}`
+  const qs = new URLSearchParams({ limit: String(WHAAPY_CONVERSACIONES_LIMIT) })
+  if (search) qs.set('search', search)
+  const rutas = rutaLista ? [rutaLista, ...RUTAS_LISTA.filter((r) => r !== rutaLista)] : [...RUTAS_LISTA]
+  let ultimoError: unknown = null
+  for (const ruta of rutas) {
+    try {
+      const lista = extraerLista(await whaapyFetch<Record<string, unknown>>(`${ruta}?${qs.toString()}`))
+      if (!lista) continue
+      rutaLista = ruta
+      return lista
+        .map(normalizarConversacion)
+        .filter((c): c is ConversacionResumen => !!c)
+        .sort((a, b) => (b.actualizada ?? '').localeCompare(a.actualizada ?? ''))
+    } catch (err) {
+      ultimoError = err
+    }
   }
-  // Si Whaapy falla con la página grande, un reintento con su límite por defecto.
-  const body = await whaapyFetch<Record<string, unknown>>(url(WHAAPY_CONVERSACIONES_LIMIT))
-    .catch(() => whaapyFetch<Record<string, unknown>>(url(WHAAPY_CONVERSACIONES_LIMIT_MIN)))
-  const data = Array.isArray(body.data) ? body.data : Array.isArray(body.conversations) ? body.conversations : []
-  return data
-    .map(normalizarConversacion)
-    .filter((c): c is ConversacionResumen => !!c)
-    .sort((a, b) => (b.actualizada ?? '').localeCompare(a.actualizada ?? ''))
+  throw ultimoError ?? new Error('Whaapy no regresó la lista de conversaciones')
 }
 
 /** Una conversación por id (GET /conversations/v1/{id}). */
