@@ -42,8 +42,10 @@ export async function whaapyFetch<T>(path: string, init: RequestInit = {}): Prom
     if (res.status === 403) throw new WhaapyError('La API key de Whaapy no tiene permiso para esta acción (revisa los scopes).', 503)
     if (res.status === 404) throw new WhaapyError('No encontrado en Whaapy.', 404)
     if (res.status === 429) throw new WhaapyError('Whaapy está limitando las peticiones. Intenta en un minuto.', 429)
-    const msg = typeof body.message === 'string' ? body.message : `Error de Whaapy (${res.status})`
-    throw new WhaapyError(msg, 502, code)
+    // Whaapy a veces responde sin "message" (o vacío): mostrar al menos el código real.
+    const msg = (typeof body.message === 'string' && body.message) || (typeof body.error === 'string' && body.error) || ''
+    console.error('[whaapy]', init.method ?? 'GET', path.split('?')[0], res.status, msg || '(sin mensaje)')
+    throw new WhaapyError(msg ? `Whaapy: ${msg} (${res.status})` : `Whaapy respondió con error ${res.status}. Intenta de nuevo en un momento.`, 502, code)
   }
   return body as T
 }

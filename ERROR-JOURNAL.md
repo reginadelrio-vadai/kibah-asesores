@@ -102,3 +102,9 @@
 - **Causa:** "Nueva captación" crea un borrador y solo se borra al cerrar el modal. Si se recarga la página o se cierra la pestaña con el modal abierto, `cerrar()` nunca corre y el id del borrador vivía solo en el estado de React.
 - **Fix:** El id del borrador se guarda en sessionStorage (sobrevive a la recarga) y el POST de una nueva captación borra los borradores intactos del mismo usuario (sin nombre, sin Whaapy, sin cambios ni documentos).
 - **Regla:** Todo registro "provisional" creado desde el cliente necesita una limpieza del lado del servidor; no confiar solo en que el usuario cierre el modal.
+
+## 18. Conversaciones de WhatsApp mostraba solo "Error 502" (2026-12-14)
+- **Error:** La bandeja de conversaciones de Leads mostraba "Error 502" sin más detalle.
+- **Causa:** Cuando Whaapy responde con error y `message` vacío o ausente, `whaapyFetch` lanzaba un error con mensaje vacío; el cliente caía al genérico `Error <status>`. Además se pedía `status=active`, lo que dejaba fuera conversaciones que no estaban "activas".
+- **Fix:** El error ahora incluye el código real de Whaapy (y se registra en los logs de Vercel con `[whaapy]`). La bandeja pide todas las conversaciones (`status` por defecto `all`) ordenadas por último mensaje, con los campos de la doc (`lastMessagePreview`, `contact.name`, `assignedTo`).
+- **Regla:** Nunca propagar un mensaje de error vacío desde una API externa: siempre incluir el status y registrar la respuesta en el servidor.

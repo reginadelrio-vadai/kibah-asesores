@@ -15,6 +15,8 @@ interface Props {
   whaapy: boolean
   onChanged: (msg?: string, type?: 'success' | 'error' | 'warning') => Promise<void>
   toast: ToastFn
+  /** Clase de altura del chat (default 480 px). */
+  alto?: string
 }
 
 interface ChatResp {
@@ -27,7 +29,7 @@ interface ChatResp {
 }
 
 /** Conversación de WhatsApp del lead, leída y enviada por la API de Whaapy. */
-export function WhatsappTab({ lead, apiUrl, whaapy, onChanged, toast }: Props) {
+export function WhatsappTab({ lead, apiUrl, whaapy, onChanged, toast, alto = 'h-[480px]' }: Props) {
   const url = apiUrl ?? `/api/leads/${lead.id}/whatsapp`
   const [chat, setChat] = useState<ChatResp | null>(null)
   const [mensajes, setMensajes] = useState<ChatMensaje[]>([])
@@ -92,7 +94,7 @@ export function WhatsappTab({ lead, apiUrl, whaapy, onChanged, toast }: Props) {
   if (chat?.sinTelefono) return <p className="py-8 text-center text-sm text-text-secondary">No hay teléfono capturado. Captúralo para ver su conversación.</p>
 
   return (
-    <div className="flex h-[480px] flex-col overflow-hidden rounded-xl border border-border-primary">
+    <div className={`flex ${alto} flex-col overflow-hidden rounded-xl border border-border-primary`}>
       <div className="flex-1 space-y-2 overflow-y-auto bg-[#ECE5DD]/40 p-4 dark:bg-white/[0.02]">
         {error && <p className="kibah-error">{error}</p>}
         {chat?.hasMore && <button className="mx-auto block text-xs text-orange hover:underline" onClick={anteriores}>Ver mensajes anteriores</button>}
