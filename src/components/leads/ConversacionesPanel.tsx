@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, MessageCircle, Search, UserPlus, UserRound } from 'lucide-react'
-import { Modal } from '@/components/ui/Modal'
 import { Pill } from '@/components/ui/Pill'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { formatFechaHora } from '@/lib/utils/fechas'
@@ -17,7 +16,6 @@ interface Conversacion extends ConversacionResumen {
 
 interface Props {
   isAdmin: boolean
-  onClose: () => void
   /** Abre la ficha del lead (pestaña WhatsApp). */
   onOpenLead: (leadId: string) => void
   onError: (msg: string) => void
@@ -26,8 +24,8 @@ interface Props {
 const SEARCH_DEBOUNCE_MS = 350
 const nombreDe = (c: Conversacion) => c.lead?.nombre ?? c.nombre ?? c.telefono ?? 'Sin nombre'
 
-/** Panel conversacional: bandeja de Whaapy a la izquierda y el chat seleccionado a la derecha. */
-export function ConversacionesModal({ isAdmin, onClose, onOpenLead, onError }: Props) {
+/** Vista de lista de Leads: bandeja de Whaapy a la izquierda y el chat seleccionado a la derecha. */
+export function ConversacionesPanel({ isAdmin, onOpenLead, onError }: Props) {
   const [q, setQ] = useState('')
   const [data, setData] = useState<Conversacion[] | null>(null)
   const [configurado, setConfigurado] = useState(true)
@@ -69,17 +67,16 @@ export function ConversacionesModal({ isAdmin, onClose, onOpenLead, onError }: P
   }
 
   return (
-    <Modal
-      width={1200}
-      title="Conversaciones de WhatsApp"
-      subtitle={isAdmin ? 'Bandeja de Whaapy' : 'Conversaciones de tus leads'}
-      onClose={onClose}
-      headerExtra={
+    <div className="kibah-card p-4 hover:!border-[var(--border-primary)]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-text-primary">Conversaciones de WhatsApp</h2>
+          <p className="text-xs text-text-secondary">{isAdmin ? 'Bandeja completa de Whaapy' : 'Conversaciones de tus leads'}{data ? ` · ${data.length}` : ''}</p>
+        </div>
         <a className="kibah-btn-secondary !h-9" href={WHAAPY_APP_URL} target="_blank" rel="noopener noreferrer">
           <ExternalLink className="h-4 w-4" strokeWidth={1.5} />Abrir Whaapy
         </a>
-      }
-    >
+      </div>
       {!configurado ? (
         <p className="rounded-xl border border-dashed border-border-primary p-6 text-center text-sm text-text-secondary">Whaapy no está configurado en el servidor.</p>
       ) : (
@@ -150,6 +147,6 @@ export function ConversacionesModal({ isAdmin, onClose, onOpenLead, onError }: P
           )}
         </div>
       )}
-    </Modal>
+    </div>
   )
 }

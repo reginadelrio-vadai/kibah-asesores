@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { KanbanSquare, List, Loader2, MessagesSquare, Plus } from 'lucide-react'
+import { KanbanSquare, Loader2, MessagesSquare, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/hooks/useToast'
 import { useLeadsCatalogos } from '@/hooks/useLeadsCatalogos'
@@ -14,7 +14,7 @@ import { LeadsLista } from './LeadsLista'
 import { LeadCreateModal } from './LeadCreateModal'
 import { WhaapySyncButton } from './WhaapySyncButton'
 import { LeadModal, parseLeadTab } from './ficha/LeadModal'
-import { ConversacionesModal } from './ConversacionesModal'
+import { ConversacionesPanel } from './ConversacionesPanel'
 import { formatMXNCorto } from '@/lib/utils/fechas'
 import { LEAD_ETAPAS_CERRADAS } from '@/lib/utils/constants'
 
@@ -25,8 +25,9 @@ export function LeadsView() {
   const [filtros, setFiltros] = useState<LeadsFiltrosState>(FILTROS_VACIOS)
   const [vista, setVista] = useState<LeadsVista>('kanban')
   const [creando, setCreando] = useState(false)
-  const [conversaciones, setConversaciones] = useState(false)
-  const board = useLeadsBoard(filtros, vista)
+  // Con Whaapy, la vista de lista es la bandeja de conversaciones; sin Whaapy, la lista de leads.
+  const chats = vista === 'lista' && !!catalogos?.whaapy
+  const board = useLeadsBoard(filtros, chats ? 'kanban' : vista)
   const { show, node } = useToast()
 
   // El lead abierto vive en la URL (?lead=<id>) para poder abrirlo desde Mi Día.
@@ -61,25 +62,28 @@ export function LeadsView() {
     <div>
       <PageHeader
         title="Leads"
-        subtitle={`Pipeline · ${catalogos.etapas.length} etapas · ${vista === 'kanban' ? totalKanban : board.total} prospectos ${catalogos.isAdmin ? 'en total' : 'asignados a ti'}${valorTxt}`}
+        subtitle={chats ? 'Conversaciones de WhatsApp' : `Pipeline · ${catalogos.etapas.length} etapas · ${vista === 'kanban' ? totalKanban : board.total} prospectos ${catalogos.isAdmin ? 'en total' : 'asignados a ti'}${valorTxt}`}
         actions={
           <>
             <div className="flex rounded-lg border border-border-primary p-0.5">
               <button className={`rounded-md px-2.5 py-1.5 ${vista === 'kanban' ? 'bg-orange text-white' : 'text-text-secondary'}`} onClick={() => setVista('kanban')} aria-label="Vista kanban"><KanbanSquare className="h-4 w-4" strokeWidth={1.5} /></button>
-              <button className={`rounded-md px-2.5 py-1.5 ${vista === 'lista' ? 'bg-orange text-white' : 'text-text-secondary'}`} onClick={() => setVista('lista')} aria-label="Vista lista"><List className="h-4 w-4" strokeWidth={1.5} /></button>
+              <button className={`rounded-md px-2.5 py-1.5 ${vista === 'lista' ? 'bg-orange text-white' : 'text-text-secondary'}`} onClick={() => setVista('lista')} aria-label="Vista conversaciones" title="Conversaciones"><MessagesSquare className="h-4 w-4" strokeWidth={1.5} /></button>
             </div>
-            {catalogos.whaapy && (
-              <button className="kibah-btn-secondary" onClick={() => setConversaciones(true)}><MessagesSquare className="h-4 w-4" strokeWidth={1.5} />Ver conversaciones</button>
-            )}
             {catalogos.isAdmin && catalogos.whaapy && <WhaapySyncButton onDone={board.reload} toast={show} />}
             <button className="kibah-btn-primary" onClick={() => setCreando(true)}><Plus className="h-4 w-4" strokeWidth={1.5} />Nuevo lead</button>
           </>
         }
       />
-      <LeadsFiltros filtros={filtros} onChange={setFiltros} catalogos={catalogos} />
+      {!chats && <LeadsFiltros filtros={filtros} onChange={setFiltros} catalogos={catalogos} />}
 
-      {board.error && <p className="kibah-error mb-3">{board.error}</p>}
-      {board.loading ? (
+      {!chats && board.error && <p className="kibah-error mb-3">{board.error}</p>}
+      {chats ? (
+        <ConversacionesPanel
+          isAdmin={catalogos.isAdmin}
+          onOpenLead={(id) => { board.reload(); abrir(id, 'whatsapp') }}
+          onError={(m) => show(m, 'error')}
+        />
+      ) : board.loading ? (
         <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-orange" strokeWidth={1.5} /></div>
       ) : vista === 'kanban' ? (
         <LeadsKanban columnas={board.columnas} mostrarAsesor={catalogos.isAdmin} onOpen={abrir} onMover={mover} onMas={board.masColumna} />
@@ -93,14 +97,6 @@ export function LeadsView() {
           onClose={() => setCreando(false)}
           onError={(m) => show(m, 'error')}
           onCreated={(lead) => { setCreando(false); board.reload(); show('Lead creado'); abrir(lead.id) }}
-        />
-      )}
-      {conversaciones && (
-        <ConversacionesModal
-          isAdmin={catalogos.isAdmin}
-          onClose={() => setConversaciones(false)}
-          onOpenLead={(id) => { setConversaciones(false); board.reload(); abrir(id, 'whatsapp') }}
-          onError={(m) => show(m, 'error')}
         />
       )}
       {abierto && <LeadModal key={abierto} leadId={abierto} catalogos={catalogos} onClose={cerrar} onChanged={board.reload} toast={show} tabInicial={tabInicial} />}
