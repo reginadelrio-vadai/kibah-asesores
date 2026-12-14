@@ -106,7 +106,7 @@ export function CaptacionModal({ captacionId, catalogos, onClose, onChanged, toa
             {tabActual === 'documentos' && <DocumentosTab {...props} />}
             {tabActual === 'contrato' && <ContratoTab {...props} />}
             {tabActual === 'grabacion' && <GrabacionTab {...props} />}
-            {tabActual === 'ficha' && <FichaTab {...props} />}
+            {tabActual === 'ficha' && <FichaTab {...props} puedeDarAlta={catalogos.isAdmin} />}
             {tabActual === 'publicacion' && <PublicacionTab {...props} />}
             {tabActual === 'whatsapp' && (
               <WhatsappTab lead={{ id: c.id }} apiUrl={`/api/captaciones/${c.id}/whatsapp`} whaapy={catalogos.whaapy} onChanged={changed} toast={toast} />

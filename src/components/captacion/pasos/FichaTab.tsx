@@ -1,16 +1,26 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Link2, Loader2, Search, Unlink } from 'lucide-react'
+import dynamic from 'next/dynamic'
+import { Link2, Loader2, PlusCircle, Search, Unlink } from 'lucide-react'
 import { apiFetch } from '@/lib/utils/api-client'
 import { UNIDADES_SEARCH_DEBOUNCE_MS } from '@/lib/utils/constants'
 import { displayValue, formatPrice } from '@/lib/utils/format'
 import type { FichaPropiedad } from '@/types/captacion'
 import type { CaptacionTabProps } from '../types'
 import { FichaComercial, FichaCaptacion } from './FichaComercial'
+import { propiedadDesdeCaptacion } from './propiedadDesdeCaptacion'
 
-/** Paso 8: ficha comercial ligada a la propiedad de base_kibah. */
-export function FichaTab({ detalle, guardar }: CaptacionTabProps) {
+// El formulario de Propiedades solo se descarga si alguien da de alta desde aquí.
+const PropertyForm = dynamic(() => import('@/components/properties/PropertyForm').then((m) => m.PropertyForm))
+
+interface Props extends CaptacionTabProps {
+  /** Dirección/Gerencia: pueden dar de alta la propiedad en el inventario desde la captación. */
+  puedeDarAlta: boolean
+}
+
+/** Paso 8: ficha comercial ligada a la propiedad de base_kibah (existente o dada de alta aquí). */
+export function FichaTab({ detalle, guardar, toast, puedeDarAlta }: Props) {
   const c = detalle.captacion
   const [ficha, setFicha] = useState<FichaPropiedad | null>(null)
   const [cargando, setCargando] = useState(!!c.id_propiedad)
@@ -18,6 +28,7 @@ export function FichaTab({ detalle, guardar }: CaptacionTabProps) {
   const [q, setQ] = useState('')
   const [resultados, setResultados] = useState<FichaPropiedad[] | null>(null)
   const [buscando, setBuscando] = useState(false)
+  const [dandoAlta, setDandoAlta] = useState(false)
 
   useEffect(() => {
     if (!c.id_propiedad) return
@@ -57,6 +68,13 @@ export function FichaTab({ detalle, guardar }: CaptacionTabProps) {
 
   const ligada = c.id_propiedad ? ficha : null
 
+  /** Recién creada en Propiedades: se liga sola a la captación. */
+  const creada = async (p?: { id_propiedad?: string | null }) => {
+    if (!p?.id_propiedad) return
+    setCargando(true)
+    if (!(await guardar({ id_propiedad: p.id_propiedad }, 'Propiedad dada de alta y ligada'))) setCargando(false)
+  }
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <div className="space-y-4">
@@ -74,6 +92,22 @@ export function FichaTab({ detalle, guardar }: CaptacionTabProps) {
               <button className="kibah-btn-secondary" onClick={desligar}><Unlink className="h-4 w-4" strokeWidth={1.5} />Desligar propiedad</button>
             </div>
           </>
+        )}
+
+        {!c.id_propiedad && (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-primary p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-text-primary">¿Aún no está en el inventario?</h3>
+              <p className="text-xs text-text-secondary">
+                {puedeDarAlta
+                  ? 'Dala de alta en Propiedades con los datos de esta captación; se liga sola al guardar.'
+                  : 'Pide a Dirección o Gerencia que la den de alta desde esta pestaña, o lígala abajo si ya existe.'}
+              </p>
+            </div>
+            {puedeDarAlta && (
+              <button className="kibah-btn-primary" onClick={() => setDandoAlta(true)}><PlusCircle className="h-4 w-4" strokeWidth={1.5} />Dar de alta en Propiedades</button>
+            )}
+          </section>
         )}
 
         <section className="rounded-xl border border-border-primary p-4">
@@ -102,6 +136,15 @@ export function FichaTab({ detalle, guardar }: CaptacionTabProps) {
       </div>
 
       <FichaCaptacion c={c} />
+
+      {dandoAlta && (
+        <PropertyForm
+          prefill={propiedadDesdeCaptacion(c)}
+          onClose={() => setDandoAlta(false)}
+          onSuccess={creada}
+          onToast={(m, t) => toast(m, t)}
+        />
+      )}
     </div>
   )
 }

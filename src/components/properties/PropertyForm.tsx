@@ -13,7 +13,10 @@ import {
 interface PropertyFormProps {
   property?: Property | null
   onClose: () => void
-  onSuccess: () => void
+  /** Alta nueva con valores precargados (p. ej. desde una captación). */
+  prefill?: Record<string, string>
+  /** En un alta recibe la propiedad creada. */
+  onSuccess: (created?: Property) => void
   onToast: (message: string, type: 'success' | 'error') => void
 }
 
@@ -104,9 +107,11 @@ function toPayload(form: FormData) {
   }
 }
 
-export function PropertyForm({ property, onClose, onSuccess, onToast }: PropertyFormProps) {
+export function PropertyForm({ property, prefill, onClose, onSuccess, onToast }: PropertyFormProps) {
   const isEdit = !!property
-  const [form, setForm] = useState<FormData>(buildInitial(property))
+  const [form, setForm] = useState<FormData>(() => ({ ...buildInitial(property), ...(property ? {} : prefill) }))
+  const colonia0 = property?.colonia ?? prefill?.colonia
+  const alcaldia0 = property?.alcaldia ?? prefill?.alcaldia
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [filterOptions, setFilterOptions] = useState<FilterOptions>({ colonias: [], alcaldias: [], nombres_desarrollador: [] })
@@ -125,15 +130,15 @@ export function PropertyForm({ property, onClose, onSuccess, onToast }: Property
         }
         setFilterOptions(opts)
         // If editing and current value isn't in the list, show custom input
-        if (property?.colonia && !opts.colonias.includes(property.colonia)) {
+        if (colonia0 && !opts.colonias.includes(colonia0)) {
           setColoniaCustom(true)
         }
-        if (property?.alcaldia && !opts.alcaldias.includes(property.alcaldia)) {
+        if (alcaldia0 && !opts.alcaldias.includes(alcaldia0)) {
           setAlcaldiaCustom(true)
         }
       })
       .catch(() => {})
-  }, [property?.colonia, property?.alcaldia])
+  }, [colonia0, alcaldia0])
 
   const set = (key: string, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -172,8 +177,9 @@ export function PropertyForm({ property, onClose, onSuccess, onToast }: Property
         return
       }
 
+      const body = (await res.json().catch(() => ({}))) as { data?: Property }
       onToast(isEdit ? 'Propiedad actualizada' : 'Propiedad creada', 'success')
-      onSuccess()
+      onSuccess(body.data)
       onClose()
     } catch {
       onToast('Error de conexión', 'error')

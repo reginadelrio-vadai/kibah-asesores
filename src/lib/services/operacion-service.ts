@@ -1,4 +1,5 @@
 import * as opsDal from '@/lib/dal/operaciones'
+import { getCaptadorDePropiedad } from '@/lib/dal/captaciones'
 import { createMovimiento, deleteMovimientosDeOperacion } from '@/lib/dal/movimientos'
 import {
   getDesarrolloFinanzas,
@@ -98,10 +99,13 @@ export async function crearOperacionDesdeLead(lead: Lead, userId: string | null)
     }
 
     const v = await valoresDesdeDesarrollo(desarrollo)
+    // Captación: quien captó esa propiedad cobra el % de captación del reparto.
+    const captadorId = carta?.id_propiedad ? await getCaptadorDePropiedad(carta.id_propiedad) : null
     await opsDal.createOperacion({
       lead_id: lead.id,
       cliente: lead.nombre,
       asesor_id: lead.asesor_id,
+      captador_id: captadorId,
       desarrollo_id: v.desarrollo_id,
       propiedad: v.propiedad,
       id_propiedad: carta?.id_propiedad ?? null,

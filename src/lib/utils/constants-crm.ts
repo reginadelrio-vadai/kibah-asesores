@@ -129,6 +129,8 @@ export const CAPTACION_ETAPAS: { id: CaptacionEtapaId; label: string; color: str
   { id: CAPTACION_ETAPA.ALTA_CRM_WEB, label: 'Alta CRM y Web', color: '#38BDF8' },
   { id: CAPTACION_ETAPA.LISTA_COMERCIALIZAR, label: 'Lista para comercializar', color: '#10B981' },
 ]
+/** Valores con que se precarga el alta en Propiedades desde una captación (reventa/renta de un particular). */
+export const CAPTACION_PROPIEDAD_DEFAULTS = { disponibilidad: 'Disponible', tipo_preventa: 'Entrega Inmediata', tipo_entrega: 'Terminado' } as const
 /** Historial de "quién etiquetó a quién" que se muestra en el panel de Actividad Whaapy. */
 export const CAPTACION_ACTIVIDAD_LIMIT = 30
 export const CAPTACION_ACTIVIDAD_DIAS = 7

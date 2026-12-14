@@ -185,3 +185,18 @@ export async function getCaptacionIdsDeAsesor(asesorId: string): Promise<string[
   if (error) throw new Error(error.message)
   return ((data ?? []) as { id: string }[]).map((r) => r.id)
 }
+
+/** Asesor que captó la propiedad (la captación ligada a ese id_propiedad más reciente). */
+export async function getCaptadorDePropiedad(idPropiedad: string): Promise<string | null> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('asesor_id')
+    .eq('id_propiedad', idPropiedad)
+    .neq('estatus', CAPTACION_ESTATUS.DESCARTADA)
+    .not('asesor_id', 'is', null)
+    .order('folio', { ascending: false })
+    .limit(1)
+  if (error) throw new Error(error.message)
+  return ((data ?? [])[0] as { asesor_id: string } | undefined)?.asesor_id ?? null
+}
