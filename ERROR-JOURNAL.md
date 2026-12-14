@@ -96,3 +96,9 @@
 - **Causa:** Se diseñó el alta como un flujo con requisitos previos. El usuario no quiere bloqueantes en Captación.
 - **Fix:** "Nueva captación" crea un borrador al instante y abre el modal con todas las pestañas libres; el propietario es opcional (se guarda como `CAPTACION_SIN_NOMBRE`). Al cerrar, `DELETE ?si_vacia=1` descarta el borrador solo si sigue intacto. Se quitó el requisito de portal para publicar.
 - **Regla:** En Captación nada es obligatorio ni secuencial: no deshabilitar pestañas, botones ni guardar por campos vacíos. Si la BD exige un valor, poner un default en el servidor.
+
+## 17. Borrador "Sin nombre" huérfano en el pipeline de Captación (2026-12-14)
+- **Error:** En producción apareció una tarjeta "Sin nombre" en Primer contacto que nadie había capturado.
+- **Causa:** "Nueva captación" crea un borrador y solo se borra al cerrar el modal. Si se recarga la página o se cierra la pestaña con el modal abierto, `cerrar()` nunca corre y el id del borrador vivía solo en el estado de React.
+- **Fix:** El id del borrador se guarda en sessionStorage (sobrevive a la recarga) y el POST de una nueva captación borra los borradores intactos del mismo usuario (sin nombre, sin Whaapy, sin cambios ni documentos).
+- **Regla:** Todo registro "provisional" creado desde el cliente necesita una limpieza del lado del servidor; no confiar solo en que el usuario cierre el modal.

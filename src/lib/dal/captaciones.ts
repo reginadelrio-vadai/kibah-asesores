@@ -200,3 +200,19 @@ export async function getCaptadorDePropiedad(idPropiedad: string): Promise<strin
   if (error) throw new Error(error.message)
   return ((data ?? [])[0] as { asesor_id: string } | undefined)?.asesor_id ?? null
 }
+
+/**
+ * Borradores de "Nueva captación" que el usuario dejó sin tocar (p. ej. recargó la página con el modal abierto):
+ * sin nombre, sin contacto de Whaapy y sin ningún cambio desde que se crearon.
+ */
+export async function getBorradoresIntactos(userId: string, propietarioVacio: string): Promise<string[]> {
+  const { data, error } = await createAdminClient()
+    .from(TABLE)
+    .select('id, created_at, updated_at')
+    .eq('created_by', userId)
+    .eq('propietario', propietarioVacio)
+    .is('whaapy_contact_id', null)
+    .limit(50)
+  if (error) throw new Error(error.message)
+  return (data ?? []).filter((r) => Date.parse(r.updated_at) === Date.parse(r.created_at)).map((r) => r.id)
+}

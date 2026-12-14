@@ -3,6 +3,7 @@ import { requireAuth, isAuthError } from '@/lib/auth/permissions'
 import { errorResponse } from '@/lib/auth/lead-auth'
 import { captacionCreateSchema, captacionesQuerySchema } from '@/lib/validations/captacion'
 import * as dal from '@/lib/dal/captaciones'
+import { getDocumentosByCaptacion } from '@/lib/dal/captacion-documentos'
 import { CAPTACION_ESTATUS, CAPTACION_ETAPA, CAPTACION_SIN_NOMBRE, LEADS_PER_COLUMN } from '@/lib/utils/constants'
 
 /** Pipeline (primera página por etapa) o lista paginada por cursor. ?etapa= para "ver más" de una columna. */
@@ -41,6 +42,12 @@ export async function POST(request: NextRequest) {
   const { asesor_id, ...datos } = parsed.data
 
   try {
+    // Si el usuario dejó borradores vacíos de una "Nueva captación" anterior, se descartan.
+    if (!datos.propietario) {
+      for (const id of await dal.getBorradoresIntactos(auth.userId, CAPTACION_SIN_NOMBRE)) {
+        if ((await getDocumentosByCaptacion(id)).length === 0) await dal.deleteCaptacion(id)
+      }
+    }
     const c = await dal.createCaptacion({
       ...datos,
       propietario: datos.propietario ?? CAPTACION_SIN_NOMBRE,

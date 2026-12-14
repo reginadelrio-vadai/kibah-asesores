@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { KanbanSquare, List, Loader2, Plus, Search } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -18,6 +18,7 @@ import { ActividadWhaapyModal } from './ActividadWhaapyModal'
 import { CaptacionSyncButton } from './CaptacionSyncButton'
 import { CaptacionModal } from './CaptacionModal'
 
+const BORRADOR_KEY = 'kibah:captacion-borrador'
 const FILTROS_INICIALES: CaptacionFiltrosState = { q: '', estatus: CAPTACION_ESTATUS.ACTIVA, asesor: '' }
 
 export function CaptacionView() {
@@ -27,7 +28,14 @@ export function CaptacionView() {
   const [verActividad, setVerActividad] = useState(false)
   const [creando, setCreando] = useState(false)
   // Borrador de "Nueva captación": si se cierra sin tocar nada, se descarta.
-  const [borradorId, setBorradorId] = useState<string | null>(null)
+  // Se guarda en sessionStorage para que sobreviva a una recarga con el modal abierto.
+  const [borradorId, setBorradorIdState] = useState<string | null>(null)
+  useEffect(() => { setBorradorIdState(sessionStorage.getItem(BORRADOR_KEY)) }, [])
+  const setBorradorId = useCallback((id: string | null) => {
+    if (id) sessionStorage.setItem(BORRADOR_KEY, id)
+    else sessionStorage.removeItem(BORRADOR_KEY)
+    setBorradorIdState(id)
+  }, [])
   const board = useCaptacionesBoard(filtros, vista)
   // Los indicadores se recalculan cada vez que cambia algo en el tablero.
   const [version, setVersion] = useState(0)
@@ -49,7 +57,7 @@ export function CaptacionView() {
       // El servidor solo lo borra si sigue intacto (sin cambios ni documentos).
       apiFetch(`/api/captaciones/${borradorId}?si_vacia=1`, { method: 'DELETE' }).then(recargar, recargar)
     }
-  }, [router, pathname, borradorId, abierta, recargar])
+  }, [router, pathname, borradorId, abierta, recargar, setBorradorId])
 
   /** "Nueva captación": crea el borrador y abre el modal con todas las pestañas libres. */
   const nueva = useCallback(async () => {
@@ -64,7 +72,7 @@ export function CaptacionView() {
     } finally {
       setCreando(false)
     }
-  }, [abrir, show, recargar])
+  }, [abrir, show, recargar, setBorradorId])
 
   if (errCat) return <p className="kibah-error">{errCat}</p>
   if (!catalogos) return <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-orange" strokeWidth={1.5} /></div>
