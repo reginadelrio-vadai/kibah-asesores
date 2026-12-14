@@ -5,7 +5,7 @@ import { extraerMensajes, normalizarMensaje } from './mensajes'
 /**
  * Cliente de la API de Whaapy (docs.whaapy.com). Solo servidor: usa WHAAPY_API_KEY.
  * Scopes necesarios en la API key: messages:read, messages:write, conversations:read,
- * contacts:read, contacts:write, funnels:read, funnels:write.
+ * contacts:read, contacts:write, funnels:read, funnels:write, team:read (asignación de asesores).
  */
 
 /**

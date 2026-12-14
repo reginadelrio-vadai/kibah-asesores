@@ -110,7 +110,7 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
           {lead.telefono && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" strokeWidth={1.5} />{lead.telefono}</span>}
           {lead.email && <span>{lead.email}</span>}
           <span>Última actividad {formatHace(lead.ultima_actividad_at)}</span>
-          {lead.origen && <span>Origen: {lead.origen}</span>}
+          {(lead.campana || lead.origen) && <span>Origen: {lead.campana ?? lead.origen}</span>}
         </span>
       )}
       headerExtra={headerExtra}

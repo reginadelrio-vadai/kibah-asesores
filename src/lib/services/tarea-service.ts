@@ -31,14 +31,21 @@ function tituloEvento(t: { tipo: string; titulo: string }, leadNombre?: string |
   return leadNombre ? `${t.tipo}: ${t.titulo} · ${leadNombre}` : `${t.tipo}: ${t.titulo}`
 }
 
-const AVISO_SIN_GOOGLE = 'La tarea se guardó, pero no tienes Google Calendar conectado. Conéctalo en Calendario para recibir el recordatorio.'
+function avisoSinGoogle(propio: boolean): string {
+  return propio
+    ? 'La tarea se guardó, pero no tienes Google Calendar conectado. Conéctalo en Calendario para recibir el recordatorio.'
+    : 'La tarea se guardó, pero el asesor no tiene Google Calendar conectado: no le llegará el recordatorio hasta que lo conecte en Calendario.'
+}
 
-/** Crea el evento en el calendario del asesor. Devuelve el id o un aviso si no se pudo. */
-async function crearEvento(userId: string, t: TareaInput): Promise<{ id?: string; aviso?: string }> {
-  const token = await getTokenByUserId(userId)
-  if (!token) return { aviso: AVISO_SIN_GOOGLE }
+/**
+ * El evento siempre vive en el calendario del dueño de la tarea (asesor_id), sin importar quién
+ * la cree o la cambie: el servidor guarda el refresh token de Google de cada usuario conectado.
+ */
+async function crearEvento(duenoId: string, propio: boolean, t: TareaInput): Promise<{ id?: string; aviso?: string }> {
+  const token = await getTokenByUserId(duenoId)
+  if (!token) return { aviso: avisoSinGoogle(propio) }
   try {
-    const ev = await createEvent(userId, {
+    const ev = await createEvent(duenoId, {
       title: tituloEvento(t, t.lead_nombre),
       start: t.vence_at,
       end: finDe(t.vence_at, t.duracion_min),
@@ -68,13 +75,8 @@ export async function crearTarea(userId: string, asesorId: string, input: TareaI
   })
   if (input.lead_id) await touchLead(input.lead_id)
 
-  // El evento va en el calendario de quien tiene la tarea, solo si es el mismo que la crea
-  // (no podemos escribir en el calendario de otra persona sin su sesión de Google).
   if (!input.recordatorio_google) return { tarea }
-  if (asesorId !== userId) {
-    return { tarea, aviso: 'La tarea se asignó al asesor; el recordatorio de Google solo se crea en tu propio calendario.' }
-  }
-  const ev = await crearEvento(userId, input)
+  const ev = await crearEvento(asesorId, asesorId === userId, input)
   if (!ev.id) return { tarea, aviso: ev.aviso }
   const conEvento = await tareasDal.updateTarea(tarea.id, { google_event_id: ev.id })
   return { tarea: conEvento }
@@ -88,7 +90,7 @@ export interface TareaPatch {
   descripcion?: string | null
 }
 
-export async function actualizarTarea(userId: string, tarea: LeadTarea, patch: TareaPatch): Promise<TareaResult> {
+export async function actualizarTarea(_userId: string, tarea: LeadTarea, patch: TareaPatch): Promise<TareaResult> {
   const cambios: Partial<LeadTarea> = { ...patch }
   if (patch.completada !== undefined) cambios.completada_at = patch.completada ? new Date().toISOString() : null
 
@@ -96,11 +98,11 @@ export async function actualizarTarea(userId: string, tarea: LeadTarea, patch: T
   if (tarea.lead_id) await touchLead(tarea.lead_id)
 
   let aviso: string | undefined
-  const moverEvento = tarea.google_event_id && tarea.asesor_id === userId && (patch.vence_at || patch.titulo || patch.tipo)
-  if (moverEvento && tarea.google_event_id) {
+  const moverEvento = tarea.google_event_id && tarea.asesor_id && (patch.vence_at || patch.titulo || patch.tipo)
+  if (moverEvento && tarea.google_event_id && tarea.asesor_id) {
     try {
       const inicio = patch.vence_at ?? tarea.vence_at
-      await updateEvent(userId, tarea.google_event_id, {
+      await updateEvent(tarea.asesor_id, tarea.google_event_id, {
         title: tituloEvento({ tipo: patch.tipo ?? tarea.tipo, titulo: patch.titulo ?? tarea.titulo }),
         start: inicio,
         end: finDe(inicio, tarea.duracion_min),
@@ -113,11 +115,11 @@ export async function actualizarTarea(userId: string, tarea: LeadTarea, patch: T
   return { tarea: actualizada, aviso }
 }
 
-export async function eliminarTarea(userId: string, tarea: LeadTarea): Promise<{ aviso?: string }> {
+export async function eliminarTarea(_userId: string, tarea: LeadTarea): Promise<{ aviso?: string }> {
   await tareasDal.deleteTarea(tarea.id)
-  if (tarea.google_event_id && tarea.asesor_id === userId) {
+  if (tarea.google_event_id && tarea.asesor_id) {
     try {
-      await deleteEvent(userId, tarea.google_event_id)
+      await deleteEvent(tarea.asesor_id, tarea.google_event_id)
     } catch {
       return { aviso: 'Se borró la tarea, pero el evento sigue en Google Calendar.' }
     }

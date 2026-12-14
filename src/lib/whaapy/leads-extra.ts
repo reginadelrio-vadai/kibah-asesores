@@ -22,6 +22,8 @@ export interface ConversacionResumen {
   ultimoMensaje: string | null
   actualizada: string | null
   asignadoA: string | null
+  /** Id del agente de Whaapy asignado (assignedTo.agentId). */
+  agenteId: string | null
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
@@ -44,6 +46,7 @@ export function normalizarConversacion(raw: unknown): ConversacionResumen | null
     ultimoMensaje: ultimo,
     actualizada: str(c.lastMessageAt) ?? str(c.last_message_at) ?? str(c.updatedAt) ?? str(c.updated_at),
     asignadoA: str(obj(c.assignedTo).agentName),
+    agenteId: str(obj(c.assignedTo).agentId),
   }
 }
 
@@ -60,21 +63,20 @@ function extraerLista(body: Record<string, unknown>): unknown[] | null {
   return null
 }
 
-/** Bandeja de Whaapy, las más recientes primero. */
-export async function listConversaciones(search?: string | null): Promise<ConversacionResumen[]> {
-  const qs = new URLSearchParams({ limit: String(WHAAPY_CONVERSACIONES_LIMIT) })
-  if (search) qs.set('search', search)
+async function pedirLista(params: Record<string, string>): Promise<{ lista: ConversacionResumen[]; hasMore: boolean }> {
+  const qs = new URLSearchParams(params).toString()
   const rutas = rutaLista ? [rutaLista, ...RUTAS_LISTA.filter((r) => r !== rutaLista)] : [...RUTAS_LISTA]
   let ultimoError: unknown = null
   for (const ruta of rutas) {
     try {
-      const lista = extraerLista(await whaapyFetch<Record<string, unknown>>(`${ruta}?${qs.toString()}`))
+      const body = await whaapyFetch<Record<string, unknown>>(`${ruta}?${qs}`)
+      const lista = extraerLista(body)
       if (!lista) continue
       rutaLista = ruta
-      return lista
-        .map(normalizarConversacion)
-        .filter((c): c is ConversacionResumen => !!c)
-        .sort((a, b) => (b.actualizada ?? '').localeCompare(a.actualizada ?? ''))
+      return {
+        lista: lista.map(normalizarConversacion).filter((c): c is ConversacionResumen => !!c),
+        hasMore: obj(body.meta).hasMore === true,
+      }
     } catch (err) {
       ultimoError = err
     }
@@ -82,8 +84,40 @@ export async function listConversaciones(search?: string | null): Promise<Conver
   throw ultimoError ?? new Error('Whaapy no regresó la lista de conversaciones')
 }
 
+/** Bandeja de Whaapy, las más recientes primero. */
+export async function listConversaciones(search?: string | null): Promise<ConversacionResumen[]> {
+  const params: Record<string, string> = { limit: String(WHAAPY_CONVERSACIONES_LIMIT) }
+  if (search) params.search = search
+  const { lista } = await pedirLista(params)
+  return lista.sort((a, b) => (b.actualizada ?? '').localeCompare(a.actualizada ?? ''))
+}
+
+/** Una página de todas las conversaciones (paginación por offset de Whaapy, máx. 100). */
+export function listConversacionesPagina(offset: number, limit: number) {
+  return pedirLista({ limit: String(limit), offset: String(offset) })
+}
+
 /** Una conversación por id (GET /conversations/v1/{id}). */
 export async function getConversacion(id: string): Promise<ConversacionResumen | null> {
   const body = await whaapyFetch<Record<string, unknown>>(`/conversations/v1/${encodeURIComponent(id)}`)
   return normalizarConversacion(body.data ?? body)
+}
+
+export interface AgenteWhaapy {
+  id: string
+  nombre: string | null
+  email: string | null
+}
+
+/** Agentes del equipo de Whaapy (GET /team/v1, scope team:read). */
+export async function listAgentes(): Promise<AgenteWhaapy[]> {
+  const body = await whaapyFetch<Record<string, unknown>>('/team/v1')
+  const lista = Array.isArray(body.agents) ? body.agents : Array.isArray(body.data) ? body.data : []
+  return lista
+    .map((raw) => {
+      const a = obj(raw)
+      const id = str(a.id)
+      return id ? { id, nombre: str(a.name), email: str(a.email) } : null
+    })
+    .filter((a): a is AgenteWhaapy => !!a)
 }

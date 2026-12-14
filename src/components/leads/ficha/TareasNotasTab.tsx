@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Loader2, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { Loader2, Plus, StickyNote } from 'lucide-react'
 import { TareaForm } from '@/components/tareas/TareaForm'
 import { TareaItem } from '@/components/tareas/TareaItem'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
-import { formatFechaHora } from '@/lib/utils/fechas'
+import { NotaItem } from './NotaItem'
 import type { FichaTabProps } from './types'
 
 /** Tareas (con recordatorio en Google Calendar, alimentan Mi Día) y notas del lead. */
@@ -27,15 +27,6 @@ export function TareasNotasTab({ detalle, onChanged, toast }: FichaTabProps) {
       toast(e instanceof Error ? e.message : 'No se pudo guardar la nota', 'error')
     } finally {
       setGuardandoNota(false)
-    }
-  }
-
-  const borrarNota = async (id: string) => {
-    try {
-      await apiFetch(`/api/leads/${lead.id}/notas?nota=${id}`, { method: 'DELETE' })
-      await onChanged()
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'No se pudo borrar', 'error')
     }
   }
 
@@ -87,13 +78,7 @@ export function TareasNotasTab({ detalle, onChanged, toast }: FichaTabProps) {
         </div>
         <div className="mt-3 space-y-2">
           {notas.map((n) => (
-            <div key={n.id} className="rounded-xl border border-border-primary bg-amber-50/40 p-3 dark:bg-amber-500/5">
-              <p className="whitespace-pre-wrap text-sm text-text-primary">{n.texto}</p>
-              <div className="mt-1 flex items-center justify-between text-[11px] text-text-tertiary">
-                <span>{n.autor_nombre ?? '—'} · {formatFechaHora(n.created_at)}</span>
-                <button className="hover:text-red-500" onClick={() => borrarNota(n.id)} aria-label="Borrar nota"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
-              </div>
-            </div>
+            <NotaItem key={n.id} nota={n} leadId={lead.id} onChanged={(m) => onChanged(m)} onError={(m) => toast(m, 'error')} />
           ))}
         </div>
       </section>

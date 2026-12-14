@@ -33,6 +33,20 @@ export async function createNota(leadId: string, autorId: string, texto: string)
   return { ...n, autor_nombre: profiles?.full_name ?? null }
 }
 
+export async function updateNota(id: string, leadId: string, texto: string): Promise<LeadNota> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({ texto })
+    .eq('id', id)
+    .eq('lead_id', leadId)
+    .select('*, profiles!kibah_crm_lead_notas_autor_id_fkey(full_name)')
+    .single()
+  if (error) throw new Error(error.message)
+  const { profiles, ...n } = data as unknown as Row
+  return { ...n, autor_nombre: profiles?.full_name ?? null }
+}
+
 export async function deleteNota(id: string, leadId: string): Promise<void> {
   const supabase = createAdminClient()
   const { error } = await supabase.from(TABLE).delete().eq('id', id).eq('lead_id', leadId)

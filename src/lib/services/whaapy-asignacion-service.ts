@@ -1,0 +1,84 @@
+import * as leadsDal from '@/lib/dal/leads'
+import { getPerfilesBasicos } from '@/lib/dal/perfiles'
+import { listAgentes, listConversacionesPagina } from '@/lib/whaapy/leads-extra'
+import { WHAAPY_ASIGNACION_MAX_PAGES, WHAAPY_ASIGNACION_PAGINA } from '@/lib/utils/constants'
+
+const ultimos10 = (tel: string | null | undefined) => (tel ?? '').replace(/\D/g, '').slice(-10)
+const normal = (s: string | null | undefined) =>
+  (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+export interface MapaAgentes {
+  /** agente de Whaapy → usuario del CRM */
+  usuarios: Map<string, string>
+  /** agentes de Whaapy que no tienen usuario en el CRM (ni por correo ni por nombre) */
+  sinUsuario: string[]
+}
+
+/** Cruza los agentes de Whaapy con los usuarios del CRM: primero por correo, luego por nombre completo. */
+export async function mapearAgentes(): Promise<MapaAgentes> {
+  const [agentes, perfiles] = await Promise.all([listAgentes(), getPerfilesBasicos()])
+  const porEmail = new Map(perfiles.filter((p) => p.email).map((p) => [normal(p.email), p.id]))
+  const porNombre = new Map(perfiles.filter((p) => p.full_name).map((p) => [normal(p.full_name), p.id]))
+  const usuarios = new Map<string, string>()
+  const sinUsuario: string[] = []
+  for (const a of agentes) {
+    const userId = (a.email && porEmail.get(normal(a.email))) || (a.nombre && porNombre.get(normal(a.nombre))) || null
+    if (userId) usuarios.set(a.id, userId)
+    else sinUsuario.push(a.nombre || a.email || a.id)
+  }
+  return { usuarios, sinUsuario }
+}
+
+export interface AsignacionResultado {
+  asignados: number
+  conversaciones: number
+  sinUsuario: string[]
+  incompleto: boolean
+}
+
+/**
+ * Trae de Whaapy a qué agente está asignada cada conversación y lo pasa al asesor del lead
+ * (ligado por teléfono). Whaapy manda: si difiere, se sobrescribe; si no hay agente, no se toca.
+ */
+export async function sincronizarAsignaciones(): Promise<AsignacionResultado> {
+  const mapa = await mapearAgentes()
+  const asesorPorTel = new Map<string, string>()
+  let conversaciones = 0
+  let hasMore = true
+  let pagina = 0
+  for (; hasMore && pagina < WHAAPY_ASIGNACION_MAX_PAGES; pagina++) {
+    const res = await listConversacionesPagina(pagina * WHAAPY_ASIGNACION_PAGINA, WHAAPY_ASIGNACION_PAGINA)
+    conversaciones += res.lista.length
+    for (const c of res.lista) {
+      const userId = c.agenteId ? mapa.usuarios.get(c.agenteId) : undefined
+      const tel = ultimos10(c.telefono)
+      if (userId && tel.length === 10 && !asesorPorTel.has(tel)) asesorPorTel.set(tel, userId)
+    }
+    hasMore = res.hasMore && res.lista.length > 0
+  }
+
+  const leads = await leadsDal.getLeadsByUltimos10(Array.from(asesorPorTel.keys()))
+  const porAsesor = new Map<string, string[]>()
+  for (const l of leads) {
+    const userId = asesorPorTel.get(ultimos10(l.telefono))
+    if (!userId || l.asesor_id === userId) continue
+    porAsesor.set(userId, [...(porAsesor.get(userId) ?? []), l.id])
+  }
+  let asignados = 0
+  for (const [userId, ids] of Array.from(porAsesor.entries())) asignados += await leadsDal.setAsesorLeads(ids, userId)
+
+  return { asignados, conversaciones, sinUsuario: mapa.sinUsuario, incompleto: hasMore }
+}
+
+/** Webhook conversation.assigned: pasa el agente asignado al asesor del lead. */
+export async function aplicarAsignacion(agenteId: string | null, telefono: string | null): Promise<string> {
+  if (!agenteId || !telefono) return 'asignación sin datos'
+  const lead = await leadsDal.findLeadByTelefono(telefono)
+  if (!lead) return 'sin lead'
+  const { usuarios } = await mapearAgentes()
+  const userId = usuarios.get(agenteId)
+  if (!userId) return 'agente sin usuario en el CRM'
+  if (lead.asesor_id === userId) return 'sin cambios'
+  await leadsDal.updateLead(lead.id, { asesor_id: userId })
+  return 'asesor asignado'
+}

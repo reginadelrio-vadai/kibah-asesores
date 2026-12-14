@@ -21,6 +21,9 @@ export const LEAD_ETAPAS_CERRADAS = ['firma', 'brokers', 'asesores', 'remarketin
 export const LEAD_ETAPA_APARTADO = 'apartado'
 /** Conversaciones que se muestran en "Ver conversaciones". */
 export const WHAAPY_CONVERSACIONES_LIMIT = 50
+/** Asignación de asesores desde Whaapy: conversaciones por página (máx. de Whaapy) y páginas por corrida. */
+export const WHAAPY_ASIGNACION_PAGINA = 100
+export const WHAAPY_ASIGNACION_MAX_PAGES = 30
 
 // ── Reparto y Finanzas ──────────────────────────────────────────
 /** Reparto por default cuando un desarrollo no tiene configuración propia (% sobre la comisión). */

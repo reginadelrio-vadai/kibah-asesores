@@ -168,6 +168,18 @@ export async function createLead(data: LeadInsert): Promise<Lead> {
   return row as Lead
 }
 
+/** Asigna el mismo asesor a varios leads de una vez. Regresa cuántos se actualizaron. */
+export async function setAsesorLeads(ids: string[], asesorId: string): Promise<number> {
+  if (ids.length === 0) return 0
+  const { data, error } = await createAdminClient()
+    .from(TABLE)
+    .update({ asesor_id: asesorId, updated_at: new Date().toISOString() })
+    .in('id', ids)
+    .select('id')
+  if (error) throw new Error(error.message)
+  return data?.length ?? 0
+}
+
 export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
@@ -212,12 +224,12 @@ export async function getLeadsParaSugerencias(asesorId: string | null, etapaIds:
 }
 
 /** Leads ya ligados a estos contactos de Whaapy. */
-export async function getLeadsByWhaapyIds(ids: string[]): Promise<Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id'>[]> {
+export async function getLeadsByWhaapyIds(ids: string[]): Promise<Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id' | 'campana'>[]> {
   if (ids.length === 0) return []
   const supabase = createAdminClient()
-  const { data, error } = await supabase.from(TABLE).select('id, etapa_id, whaapy_contact_id').in('whaapy_contact_id', ids)
+  const { data, error } = await supabase.from(TABLE).select('id, etapa_id, whaapy_contact_id, campana').in('whaapy_contact_id', ids)
   if (error) throw new Error(error.message)
-  return (data ?? []) as Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id'>[]
+  return (data ?? []) as Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id' | 'campana'>[]
 }
 
 /** Leads sin contacto de Whaapy, para ligarlos por teléfono al sincronizar. */

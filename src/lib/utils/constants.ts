@@ -232,6 +232,7 @@ export const WHAAPY_EVENTOS = {
   CONTACT_CREATED: 'contact.created',
   STAGE_CHANGED: 'contact.stage_changed',
   CONTACT_UPDATED: 'contact.updated',
+  CONVERSATION_ASSIGNED: 'conversation.assigned',
 } as const
 
 /** Directores de ventas que firman la carta propuesta. */

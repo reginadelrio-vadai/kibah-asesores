@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLeadAccess, isLeadAccessError, errorResponse } from '@/lib/auth/lead-auth'
 import { notaSchema } from '@/lib/validations/leads'
-import { createNota, deleteNota } from '@/lib/dal/lead-notas'
+import { createNota, deleteNota, updateNota } from '@/lib/dal/lead-notas'
 import { touchLead } from '@/lib/dal/leads'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -18,6 +18,26 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const nota = await createNota(id, access.auth.userId, parsed.data.texto)
     await touchLead(id)
     return NextResponse.json({ data: nota }, { status: 201 })
+  } catch (err) {
+    return errorResponse(err)
+  }
+}
+
+/** Editar el texto de una nota (?nota=<id>). */
+export async function PATCH(request: NextRequest, { params }: Ctx) {
+  const { id } = await params
+  const access = await requireLeadAccess(id)
+  if (isLeadAccessError(access)) return access
+  const notaId = request.nextUrl.searchParams.get('nota')
+  if (!notaId) return NextResponse.json({ error: 'Falta la nota' }, { status: 400 })
+
+  const parsed = notaSchema.safeParse(await request.json().catch(() => ({})))
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Nota inválida' }, { status: 400 })
+
+  try {
+    const nota = await updateNota(notaId, id, parsed.data.texto)
+    await touchLead(id)
+    return NextResponse.json({ data: nota })
   } catch (err) {
     return errorResponse(err)
   }

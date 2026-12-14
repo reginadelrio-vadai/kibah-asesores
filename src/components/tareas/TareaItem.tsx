@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarCheck, Clock, Trash2, User } from 'lucide-react'
+import { CalendarCheck, Clock, Pencil, Trash2, User } from 'lucide-react'
 import { Pill } from '@/components/ui/Pill'
 import { formatFechaHora } from '@/lib/utils/fechas'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { TAREA_ORIGEN } from '@/lib/utils/constants'
 import type { LeadTarea } from '@/types/leads'
+import { TareaForm } from './TareaForm'
 
 const DIA_MS = 24 * 60 * 60 * 1000
 
@@ -19,9 +20,10 @@ interface TareaItemProps {
   onOpenLead?: (leadId: string) => void
 }
 
-/** Fila de tarea: completar, posponer un día, borrar y abrir el lead. */
+/** Fila de tarea: completar, editar, posponer un día, borrar y abrir el lead. */
 export function TareaItem({ tarea, vencida, mostrarAsesor, onChanged, onError, onOpenLead }: TareaItemProps) {
   const [busy, setBusy] = useState(false)
+  const [editando, setEditando] = useState(false)
 
   const run = async (fn: () => Promise<{ aviso?: string }>) => {
     setBusy(true)
@@ -44,6 +46,19 @@ export function TareaItem({ tarea, vencida, mostrarAsesor, onChanged, onError, o
     const base = Math.max(actual, Date.now())
     const nueva = new Date(base + DIA_MS - ((base - actual) % DIA_MS))
     patch({ vence_at: nueva.toISOString() })
+  }
+
+  if (editando) {
+    return (
+      <div className="rounded-xl border border-orange/40 p-3">
+        <TareaForm
+          tarea={tarea}
+          onSaved={(_t, aviso) => { setEditando(false); onChanged(aviso) }}
+          onError={onError}
+          onCancel={() => setEditando(false)}
+        />
+      </div>
+    )
   }
 
   return (
@@ -76,6 +91,9 @@ export function TareaItem({ tarea, vencida, mostrarAsesor, onChanged, onError, o
           +1 día
         </button>
       )}
+      <button type="button" className="kibah-icon-btn text-text-tertiary hover:text-orange" disabled={busy} onClick={() => setEditando(true)} aria-label="Editar tarea">
+        <Pencil className="h-4 w-4" strokeWidth={1.5} />
+      </button>
       <button
         type="button"
         className="kibah-icon-btn text-text-tertiary hover:text-red-500"

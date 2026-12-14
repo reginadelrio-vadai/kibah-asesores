@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 
+interface AsignacionData { asignados: number; conversaciones: number; sinUsuario: string[]; incompleto: boolean }
 interface SyncData { creados: number; actualizados: number; ligados: number; etapas: { creadas: number; actualizadas: number }; nextCursor: string | null }
 
-/** Director/Gerencia: trae etapas y contactos del embudo de Whaapy (en tandas). */
+/** Director/Gerencia: trae etapas, contactos y asignación de asesores de Whaapy (en tandas). */
 export function WhaapySyncButton({ onDone, toast }: { onDone: () => void; toast: (m: string, t?: 'success' | 'error' | 'warning') => void }) {
   const [busy, setBusy] = useState(false)
 
@@ -22,7 +23,12 @@ export function WhaapySyncButton({ onDone, toast }: { onDone: () => void; toast:
         tot.ligados += r.data.ligados
         cursor = r.data.nextCursor
       } while (cursor)
-      toast(`Whaapy: ${tot.creados} leads nuevos, ${tot.actualizados} con etapa actualizada, ${tot.ligados} ligados por teléfono`)
+      // Después de crear/ligar los leads, se trae a qué asesor está asignado cada uno en Whaapy.
+      const a = (await apiFetch<{ data: AsignacionData }>('/api/whaapy/asignaciones', { method: 'POST' })).data
+      toast(`Whaapy: ${tot.creados} leads nuevos, ${tot.actualizados} con etapa actualizada, ${tot.ligados} ligados por teléfono, ${a.asignados} con asesor asignado`)
+      if (a.sinUsuario.length > 0) {
+        toast(`Agentes de Whaapy sin usuario en el CRM (mismo correo o nombre): ${a.sinUsuario.join(', ')}`, 'warning')
+      }
       onDone()
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo sincronizar', 'error')
@@ -32,7 +38,7 @@ export function WhaapySyncButton({ onDone, toast }: { onDone: () => void; toast:
   }
 
   return (
-    <button className="kibah-btn-secondary" onClick={sync} disabled={busy} title="Traer etapas y contactos del embudo de Whaapy">
+    <button className="kibah-btn-secondary" onClick={sync} disabled={busy} title="Traer etapas, contactos y asesores asignados desde Whaapy">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <RefreshCw className="h-4 w-4" strokeWidth={1.5} />}
       Sincronizar Whaapy
     </button>
