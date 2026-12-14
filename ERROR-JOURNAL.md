@@ -108,3 +108,9 @@
 - **Causa:** Cuando Whaapy responde con error y `message` vacío o ausente, `whaapyFetch` lanzaba un error con mensaje vacío; el cliente caía al genérico `Error <status>`. Además se pedía `status=active`, lo que dejaba fuera conversaciones que no estaban "activas".
 - **Fix:** El error ahora incluye el código real de Whaapy (y se registra en los logs de Vercel con `[whaapy]`). La bandeja pide todas las conversaciones (`status` por defecto `all`) ordenadas por último mensaje, con los campos de la doc (`lastMessagePreview`, `contact.name`, `assignedTo`).
 - **Regla:** Nunca propagar un mensaje de error vacío desde una API externa: siempre incluir el status y registrar la respuesta en el servidor.
+
+## 19. El mensaje de error de Whaapy nunca llegaba al navegador (2026-12-14)
+- **Error:** Aun después de mejorar el mensaje (entrada 18), la bandeja seguía mostrando "Error 502" a secas.
+- **Causa:** crm.kibah.com.mx pasa por Cloudflare antes de Vercel. Las respuestas 502/503 de la API se reemplazaban por una página de Cloudflare sin JSON, así que `apiFetch` no encontraba `error`.
+- **Fix:** Los errores de Whaapy responden con 424 (`WHAAPY_ERROR_STATUS`), que Cloudflare deja pasar. Además, la bandeja reintenta una vez con el límite por defecto de Whaapy.
+- **Regla:** Para errores de servicios externos no usar 502/503/504 en las API routes: detrás de Cloudflare se pierde el cuerpo. Usar 424 (o 4xx) con `{ error }`.

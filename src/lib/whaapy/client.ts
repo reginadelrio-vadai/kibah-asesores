@@ -8,8 +8,14 @@ import { extraerMensajes, normalizarMensaje } from './mensajes'
  * contacts:read, contacts:write, funnels:read, funnels:write.
  */
 
+/**
+ * Status HTTP para errores de Whaapy. No usamos 502/503: Cloudflare (delante de crm.kibah.com.mx)
+ * reemplaza esas respuestas por su propia página y el mensaje nunca llega al navegador.
+ */
+const WHAAPY_ERROR_STATUS = 424
+
 export class WhaapyError extends Error {
-  constructor(message: string, public status: number = 502, public code?: string) {
+  constructor(message: string, public status: number = WHAAPY_ERROR_STATUS, public code?: string) {
     super(message)
   }
 }
@@ -20,7 +26,7 @@ export function whaapyConfigurado(): boolean {
 
 export async function whaapyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const key = process.env.WHAAPY_API_KEY
-  if (!key) throw new WhaapyError('Falta configurar WHAAPY_API_KEY en el servidor.', 503)
+  if (!key) throw new WhaapyError('Falta configurar WHAAPY_API_KEY en el servidor.', WHAAPY_ERROR_STATUS)
 
   const res = await fetch(`${WHAAPY_API_URL}${path}`, {
     ...init,
@@ -38,14 +44,14 @@ export async function whaapyFetch<T>(path: string, init: RequestInit = {}): Prom
     if (code === '131047') {
       throw new WhaapyError('Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite enviar una plantilla aprobada. Escríbele desde Whaapy con una plantilla.', 422, code)
     }
-    if (res.status === 401) throw new WhaapyError('La API key de Whaapy no es válida.', 503)
-    if (res.status === 403) throw new WhaapyError('La API key de Whaapy no tiene permiso para esta acción (revisa los scopes).', 503)
+    if (res.status === 401) throw new WhaapyError('La API key de Whaapy no es válida.', WHAAPY_ERROR_STATUS)
+    if (res.status === 403) throw new WhaapyError('La API key de Whaapy no tiene permiso para esta acción (revisa los scopes).', WHAAPY_ERROR_STATUS)
     if (res.status === 404) throw new WhaapyError('No encontrado en Whaapy.', 404)
     if (res.status === 429) throw new WhaapyError('Whaapy está limitando las peticiones. Intenta en un minuto.', 429)
     // Whaapy a veces responde sin "message" (o vacío): mostrar al menos el código real.
     const msg = (typeof body.message === 'string' && body.message) || (typeof body.error === 'string' && body.error) || ''
     console.error('[whaapy]', init.method ?? 'GET', path.split('?')[0], res.status, msg || '(sin mensaje)')
-    throw new WhaapyError(msg ? `Whaapy: ${msg} (${res.status})` : `Whaapy respondió con error ${res.status}. Intenta de nuevo en un momento.`, 502, code)
+    throw new WhaapyError(msg ? `Whaapy: ${msg} (${res.status})` : `Whaapy respondió con error ${res.status}. Intenta de nuevo en un momento.`, WHAAPY_ERROR_STATUS, code)
   }
   return body as T
 }

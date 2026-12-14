@@ -1,4 +1,4 @@
-import { WHAAPY_CAMPO_VALOR, WHAAPY_CONVERSACIONES_LIMIT } from '@/lib/utils/constants'
+import { WHAAPY_CAMPO_VALOR, WHAAPY_CONVERSACIONES_LIMIT, WHAAPY_CONVERSACIONES_LIMIT_MIN } from '@/lib/utils/constants'
 import { whaapyFetch } from './client'
 
 /**
@@ -49,9 +49,14 @@ export function normalizarConversacion(raw: unknown): ConversacionResumen | null
 
 /** Bandeja de Whaapy (GET /conversations/v1), las más recientes primero. */
 export async function listConversaciones(search?: string | null): Promise<ConversacionResumen[]> {
-  const qs = new URLSearchParams({ limit: String(WHAAPY_CONVERSACIONES_LIMIT) })
-  if (search) qs.set('search', search)
-  const body = await whaapyFetch<Record<string, unknown>>(`/conversations/v1?${qs.toString()}`)
+  const url = (limit: number) => {
+    const qs = new URLSearchParams({ limit: String(limit) })
+    if (search) qs.set('search', search)
+    return `/conversations/v1?${qs.toString()}`
+  }
+  // Si Whaapy falla con la página grande, un reintento con su límite por defecto.
+  const body = await whaapyFetch<Record<string, unknown>>(url(WHAAPY_CONVERSACIONES_LIMIT))
+    .catch(() => whaapyFetch<Record<string, unknown>>(url(WHAAPY_CONVERSACIONES_LIMIT_MIN)))
   const data = Array.isArray(body.data) ? body.data : Array.isArray(body.conversations) ? body.conversations : []
   return data
     .map(normalizarConversacion)
