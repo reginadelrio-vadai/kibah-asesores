@@ -95,7 +95,7 @@ function PublicacionForm({ detalle, guardar }: CaptacionTabProps) {
           {saving ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Save className="h-4 w-4" strokeWidth={1.5} />}Guardar
         </button>
         {!publicada && (
-          <button className="kibah-btn-primary" disabled={saving || enPortales === 0} title={enPortales === 0 ? 'Marca al menos un portal' : undefined} onClick={() => guardarForm({ estatus: CAPTACION_ESTATUS.PUBLICADA, paso: Math.max(c.paso, 10) }, 'Captación marcada como publicada')}>
+          <button className="kibah-btn-primary" disabled={saving} onClick={() => guardarForm({ estatus: CAPTACION_ESTATUS.PUBLICADA }, 'Captación marcada como publicada')}>
             <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />Marcar como publicada
           </button>
         )}

@@ -2,11 +2,13 @@
 
 import { MapPin } from 'lucide-react'
 import { Pill } from '@/components/ui/Pill'
-import { formatMXNCorto } from '@/lib/utils/fechas'
+import { formatHace, formatMXNCorto } from '@/lib/utils/fechas'
 import { CAPTACION_ESTATUS, CAPTACION_MODALIDADES } from '@/lib/utils/constants'
 import { CAPTACION_ESTATUS_LABELS } from '@/lib/utils/constants-captacion'
 import type { CaptacionListItem } from '@/types/captacion'
-import { PasoBarra } from './PasoProgreso'
+
+/** Tipo de dato del drag & drop del pipeline. */
+export const DRAG_TYPE = 'text/captacion-id'
 
 interface Props {
   captacion: CaptacionListItem
@@ -19,6 +21,8 @@ export function CaptacionCard({ captacion: c, mostrarAsesor, onOpen }: Props) {
   return (
     <button
       type="button"
+      draggable
+      onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, c.id); e.dataTransfer.effectAllowed = 'move' }}
       onClick={() => onOpen(c.id)}
       className="kibah-card kibah-card-flat block w-full cursor-pointer p-3 text-left transition-shadow hover:shadow-md"
     >
@@ -42,8 +46,10 @@ export function CaptacionCard({ captacion: c, mostrarAsesor, onOpen }: Props) {
           <Pill color={c.estatus === CAPTACION_ESTATUS.PUBLICADA ? 'green' : 'red'}>{CAPTACION_ESTATUS_LABELS[c.estatus] ?? c.estatus}</Pill>
         )}
       </div>
-      <div className="mt-2.5"><PasoBarra paso={c.paso} /></div>
-      {mostrarAsesor && <div className="mt-2 truncate text-[11px] text-text-secondary">{c.asesor_nombre ?? 'Sin asignar'}</div>}
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
+        <span className="truncate">{mostrarAsesor ? c.asesor_nombre ?? 'Sin asignar' : `Folio ${c.folio}`}</span>
+        <span className="flex-shrink-0">{formatHace(c.updated_at)}</span>
+      </div>
     </button>
   )
 }

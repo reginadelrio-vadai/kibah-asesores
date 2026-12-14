@@ -28,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
   const parsed = captacionUpdateSchema.safeParse(await request.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Revisa los campos' }, { status: 400 })
-  const { asesor_id, estatus, ...resto } = parsed.data
+  const { asesor_id, estatus, etapa, ...resto } = parsed.data
 
   if (asesor_id !== undefined && !access.auth.isAdmin) {
     return NextResponse.json({ error: 'Solo Dirección o Gerencia pueden reasignar captaciones' }, { status: 403 })
@@ -36,6 +36,10 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
   const patch: Partial<Captacion> = { ...resto }
   if (asesor_id !== undefined) patch.asesor_id = asesor_id
+  if (etapa !== undefined && etapa !== access.captacion.etapa) {
+    patch.etapa = etapa
+    patch.etapa_cambiada_at = new Date().toISOString()
+  }
   if (estatus !== undefined) {
     patch.estatus = estatus
     if (estatus === CAPTACION_ESTATUS.PUBLICADA && !access.captacion.publicada_at) patch.publicada_at = new Date().toISOString()
@@ -50,11 +54,28 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   }
 }
 
-/** Solo Director/Gerencia. Borra también los documentos en Storage. */
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+/**
+ * Solo Director/Gerencia. Borra también los documentos en Storage.
+ * ?si_vacia=1: cualquiera con acceso descarta un borrador de "Nueva captación" que nunca se tocó
+ * (sin cambios ni documentos); si ya tiene algo, no se borra y responde { borrada: false }.
+ */
+export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { id } = await params
   const access = await requireCaptacionAccess(id)
   if (isCaptacionAccessError(access)) return access
+
+  if (req.nextUrl.searchParams.get('si_vacia') === '1') {
+    try {
+      const c = access.captacion
+      const intacta = Date.parse(c.updated_at) === Date.parse(c.created_at) && !c.whaapy_contact_id
+      if (!intacta || (await getDocumentosByCaptacion(id)).length > 0) return NextResponse.json({ ok: true, borrada: false })
+      await dal.deleteCaptacion(id)
+      return NextResponse.json({ ok: true, borrada: true })
+    } catch (err) {
+      return errorResponse(err)
+    }
+  }
+
   if (!access.auth.isAdmin) return NextResponse.json({ error: 'Solo Dirección o Gerencia pueden borrar captaciones' }, { status: 403 })
 
   try {

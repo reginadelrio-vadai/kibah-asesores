@@ -4,6 +4,8 @@ export interface Captacion {
   folio: number
   paso: number
   estatus: string
+  etapa: string
+  etapa_cambiada_at: string | null
   asesor_id: string | null
   origen: string | null
   propietario: string
@@ -40,6 +42,38 @@ export interface CaptacionListItem extends Captacion {
   asesor_nombre: string | null
 }
 
+/** Una columna del pipeline de captación. */
+export interface CaptacionColumna {
+  etapa: string
+  captaciones: CaptacionListItem[]
+  total: number
+  nextCursor: string | null
+}
+
+/** Indicadores de la parte de arriba de Captación. */
+export interface CaptacionResumen {
+  enProceso: number
+  exclusivas: number
+  esperandoDocumentos: number
+  listas: number
+  /** Etiquetados con #captacion en los últimos CAPTACION_ACTIVIDAD_DIAS días. */
+  etiquetadosRecientes: number
+}
+
+/** Alguien puso el tag de captación a un contacto en Whaapy (sql/014). */
+export interface CaptacionActividad {
+  id: string
+  captacion_id: string | null
+  whaapy_contact_id: string
+  contacto_nombre: string | null
+  telefono: string | null
+  tag: string
+  whaapy_usuario_id: string | null
+  usuario_nombre: string | null
+  ocurrido_at: string
+  created_at: string
+}
+
 export interface CaptacionDocumento {
   id: string
   captacion_id: string
@@ -55,14 +89,6 @@ export interface CaptacionDocumento {
 export interface CaptacionDetalle {
   captacion: CaptacionListItem
   documentos: CaptacionDocumento[]
-}
-
-export interface CaptacionColumna {
-  id: string
-  label: string
-  captaciones: CaptacionListItem[]
-  total: number
-  nextCursor: string | null
 }
 
 /** Propiedad de base_kibah (vía propiedades_view) para la ficha comercial. */

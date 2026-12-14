@@ -78,3 +78,21 @@
 - **Causa:** Los mensajes de Whaapy se pasaban tal cual a la UI asumiendo la forma de la documentación. Si un mensaje traía `content` como objeto (plantillas, botones), sin fecha o con otros nombres de campo, React fallaba al pintar un objeto o `Intl.DateTimeFormat` lanzaba `RangeError: Invalid time value`, y sin error boundary eso tumba toda la página.
 - **Fix:** `src/lib/whaapy/mensajes.ts` normaliza cada mensaje en el servidor (texto siempre string o null, fecha válida, dirección, id) y acepta `data: []`, `data.messages` o `messages`. `getMessages` regresa en orden cronológico. `formatFechaHora` regresa '' con fecha inválida y la UI valida que `data` sea arreglo.
 - **Regla:** Toda respuesta de una API externa se normaliza en el servidor a nuestro tipo antes de llegar a un componente. Nunca pasar un campo externo directo a JSX ni a `Intl` sin validar.
+
+## 14. Las pestañas de Captación se trataron como etapas de un embudo (2026-12-14)
+- **Error:** Las pestañas del manual de corretaje (1-2 Info inicial, 3-4 Servicios, 5 Documentación…) se usaron como etapas: kanban con una columna por pestaña, stepper de 11 pasos con "Siguiente paso", barra de avance y campo `paso` que avanzaba solo. Además "Nueva captación" abría un formulario corto aparte y no el modal de pestañas.
+- **Causa:** Se interpretó "11 pasos" como un proceso secuencial sin confirmarlo. El usuario quería pestañas dentro del modal que abre "Nueva captación".
+- **Fix:** Se quitaron el kanban por pasos, el stepper, la barra de avance y las escrituras de `paso` (la columna sigue en BD sin uso). "Nueva captación" abre el modal de pestañas: la de info inicial está activa y las demás se desbloquean al guardar. El tablero ahora tiene vista de tarjetas y vista de lista con la misma paginación por cursor.
+- **Regla:** Si un requisito habla de "pasos" o "pestañas", confirmar si son estados de un embudo o solo secciones de un formulario antes de construir tableros o avances sobre ellos.
+
+## 15. `npm run build` falló con PageNotFoundError en rutas no tocadas (2026-12-14)
+- **Error:** "Failed to collect page data for /api/anuncios/[id]" y PageNotFoundError en /api/api-keys, /api/asesores… justo después de agregar /api/captaciones/resumen.
+- **Causa:** Fallo transitorio del caché de `.next` (no tenía que ver con el código: `tsc` pasaba y las rutas citadas no se modificaron).
+- **Fix:** Volver a correr `npm run build`; pasó sin cambios.
+- **Regla:** Si el build falla en "collect page data" de rutas que no se tocaron, re-correr una vez antes de depurar; si se repite, borrar `.next` y revisar que no haya un `next dev` corriendo al mismo tiempo.
+
+## 16. "Nueva captación" bloqueaba las pestañas hasta guardar la info inicial (2026-12-14)
+- **Error:** Al crear una captación solo se podía usar la pestaña 1-2; las demás estaban deshabilitadas y el nombre del propietario era obligatorio. "Marcar como publicada" exigía al menos un portal.
+- **Causa:** Se diseñó el alta como un flujo con requisitos previos. El usuario no quiere bloqueantes en Captación.
+- **Fix:** "Nueva captación" crea un borrador al instante y abre el modal con todas las pestañas libres; el propietario es opcional (se guarda como `CAPTACION_SIN_NOMBRE`). Al cerrar, `DELETE ?si_vacia=1` descarta el borrador solo si sigue intacto. Se quitó el requisito de portal para publicar.
+- **Regla:** En Captación nada es obligatorio ni secuencial: no deshabilitar pestañas, botones ni guardar por campos vacíos. Si la BD exige un valor, poner un default en el servidor.

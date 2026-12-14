@@ -1,16 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight, Camera, ClipboardList, FileCheck, FileSignature, Globe, Loader2, MessageCircle, Phone, Settings2, UserRound } from 'lucide-react'
+import { Loader2, Phone } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
-import { Tabs, type TabItem } from '@/components/ui/Tabs'
+import { Tabs } from '@/components/ui/Tabs'
 import { WhatsappTab } from '@/components/leads/ficha/WhatsappTab'
 import { useCaptacionDetalle } from '@/hooks/useCaptacionDetalle'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
 import { formatHace } from '@/lib/utils/fechas'
-import { CAPTACION_ESTATUS } from '@/lib/utils/constants'
-import { CAPTACION_ESTATUS_LABELS, CAPTACION_PASO_MAX, CAPTACION_TABS, tabDePaso, type CaptacionTabId } from '@/lib/utils/constants-captacion'
-import { PasoStepper } from './PasoProgreso'
+import { CAPTACION_ESTATUS, CAPTACION_ETAPAS } from '@/lib/utils/constants'
+import { CAPTACION_ESTATUS_LABELS, type CaptacionTabId } from '@/lib/utils/constants-captacion'
 import { InfoInicialTab } from './pasos/InfoInicialTab'
 import { ServiciosTab } from './pasos/ServiciosTab'
 import { DocumentosTab } from './pasos/DocumentosTab'
@@ -18,18 +17,8 @@ import { ContratoTab } from './pasos/ContratoTab'
 import { GrabacionTab } from './pasos/GrabacionTab'
 import { FichaTab } from './pasos/FichaTab'
 import { PublicacionTab } from './pasos/PublicacionTab'
+import { TAB_INICIAL, tabsCaptacion } from './tabsCaptacion'
 import type { ToastFn } from './types'
-
-const ICONOS: Record<CaptacionTabId, TabItem<CaptacionTabId>['icon']> = {
-  info: UserRound,
-  servicios: Settings2,
-  documentos: FileCheck,
-  contrato: FileSignature,
-  grabacion: Camera,
-  ficha: ClipboardList,
-  publicacion: Globe,
-  whatsapp: MessageCircle,
-}
 
 interface Props {
   captacionId: string
@@ -39,13 +28,13 @@ interface Props {
   toast: ToastFn
 }
 
+/** Modal de una captación: pestañas independientes que el asesor llena en el orden que quiera. */
 export function CaptacionModal({ captacionId, catalogos, onClose, onChanged, toast }: Props) {
   const { detalle, error, reload, guardar: patch } = useCaptacionDetalle(captacionId)
-  const [tab, setTab] = useState<CaptacionTabId | null>(null)
+  const [tabActual, setTab] = useState<CaptacionTabId>(TAB_INICIAL)
   const [saving, setSaving] = useState(false)
 
   const c = detalle?.captacion
-  const tabActual: CaptacionTabId = tab ?? (c ? tabDePaso(c.paso) : 'info')
 
   const guardar = async (body: Record<string, unknown>, ok?: string): Promise<boolean> => {
     setSaving(true)
@@ -68,22 +57,12 @@ export function CaptacionModal({ captacionId, catalogos, onClose, onChanged, toa
     if (msg) toast(msg)
   }
 
-  const siguiente = async () => {
-    if (!c || c.paso >= CAPTACION_PASO_MAX) return
-    const n = c.paso + 1
-    if (await guardar({ paso: n }, `Paso ${n} activo`)) setTab(tabDePaso(n))
-  }
-
-  const tabs: TabItem<CaptacionTabId>[] = CAPTACION_TABS.map((t) => ({
-    id: t.id,
-    label: t.label,
-    icon: ICONOS[t.id],
-    badge: t.id === 'documentos' ? detalle?.documentos.length || null : null,
-  }))
-
   const headerExtra = c && (
     <div className="flex flex-wrap items-center gap-2">
       {saving && <Loader2 className="h-4 w-4 animate-spin text-text-tertiary" strokeWidth={1.5} />}
+      <select className="kibah-input !h-9 !w-52" value={c.etapa} disabled={saving} onChange={(e) => guardar({ etapa: e.target.value }, 'Etapa actualizada')} aria-label="Etapa del pipeline">
+        {CAPTACION_ETAPAS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+      </select>
       <select className="kibah-input !h-9 !w-36" value={c.estatus} disabled={saving} onChange={(e) => guardar({ estatus: e.target.value }, 'Estatus actualizado')} aria-label="Estatus">
         {Object.values(CAPTACION_ESTATUS).map((s) => <option key={s} value={s}>{CAPTACION_ESTATUS_LABELS[s]}</option>)}
       </select>
@@ -120,15 +99,7 @@ export function CaptacionModal({ captacionId, catalogos, onClose, onChanged, toa
       )}
       {c && props && (
         <>
-          <div className="mb-3 flex items-end gap-3">
-            <div className="min-w-0 flex-1"><PasoStepper paso={c.paso} disabled={saving} onPaso={(n) => guardar({ paso: n }, `Paso ${n} activo`)} /></div>
-            {c.paso < CAPTACION_PASO_MAX && (
-              <button className="kibah-btn-primary flex-shrink-0" disabled={saving} onClick={siguiente}>
-                Siguiente paso<ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-            )}
-          </div>
-          <Tabs tabs={tabs} value={tabActual} onChange={setTab} />
+          <Tabs tabs={tabsCaptacion({ documentos: detalle?.documentos.length })} value={tabActual} onChange={setTab} />
           <div className="pt-4">
             {tabActual === 'info' && <InfoInicialTab {...props} />}
             {tabActual === 'servicios' && <ServiciosTab {...props} />}

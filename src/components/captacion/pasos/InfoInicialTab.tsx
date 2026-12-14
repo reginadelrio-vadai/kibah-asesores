@@ -5,6 +5,7 @@ import { Loader2, Save } from 'lucide-react'
 import {
   CAPTACION_OPERACIONES,
   CAPTACION_ORIGENES,
+  CAPTACION_SIN_NOMBRE,
   CAPTACION_SITUACIONES,
   CAPTACION_TIPOS_PROPIEDAD,
 } from '@/lib/utils/constants'
@@ -12,12 +13,13 @@ import type { Captacion } from '@/types/captacion'
 import { numOrNull, type CaptacionTabProps } from '../types'
 import { LlenarDesdeChat } from './LlenarDesdeChat'
 
-type Form = Record<'origen' | 'propietario' | 'telefono' | 'email' | 'colonia' | 'calle' | 'alcaldia' | 'precio_esperado' | 'tipo_propiedad' | 'operacion' | 'situacion' | 'caracteristicas', string>
+export type InfoForm = Record<'origen' | 'propietario' | 'telefono' | 'email' | 'colonia' | 'calle' | 'alcaldia' | 'precio_esperado' | 'tipo_propiedad' | 'operacion' | 'situacion' | 'caracteristicas', string>
 
-function formDe(c: Captacion): Form {
+function formDe(c: Captacion): InfoForm {
   return {
     origen: c.origen ?? '',
-    propietario: c.propietario,
+    // El placeholder "Sin nombre" no se muestra como si fuera un dato capturado.
+    propietario: c.propietario === CAPTACION_SIN_NOMBRE ? '' : c.propietario,
     telefono: c.telefono ?? '',
     email: c.email ?? '',
     colonia: c.colonia ?? '',
@@ -31,26 +33,47 @@ function formDe(c: Captacion): Form {
   }
 }
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-/** Pasos 1 (origen) y 2 (primer contacto con el propietario). */
-export function InfoInicialTab(props: CaptacionTabProps) {
-  const c = props.detalle.captacion
-  // key: al guardar (o aplicar la IA) el formulario se vuelve a armar con los datos nuevos.
-  return <InfoForm key={c.updated_at} {...props} />
+/** Campos del formulario listos para la API (precio como número). */
+export function infoPayload(f: InfoForm) {
+  return { ...f, precio_esperado: numOrNull(f.precio_esperado) }
 }
 
-function InfoForm({ detalle, guardar, toast }: CaptacionTabProps) {
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Pestaña 1-2 de una captación ya creada: origen y primer contacto con el propietario. */
+export function InfoInicialTab({ detalle, guardar, toast }: CaptacionTabProps) {
   const c = detalle.captacion
-  const [f, setF] = useState<Form>(() => formDe(c))
+  // key: al guardar (o aplicar la IA) el formulario se vuelve a armar con los datos nuevos.
+  return (
+    <InfoInicialForm
+      key={c.updated_at}
+      inicial={formDe(c)}
+      onGuardar={async (f) => { await guardar(infoPayload(f), 'Información guardada') }}
+      lateral={<LlenarDesdeChat captacion={c} guardar={guardar} toast={toast} />}
+    />
+  )
+}
+
+interface FormProps {
+  inicial: InfoForm
+  onGuardar: (f: InfoForm) => Promise<void>
+  /** Columna derecha ("Llenar desde chat"). */
+  lateral: React.ReactNode
+}
+
+/** Formulario de la pestaña 1-2. Ningún campo es obligatorio. */
+function InfoInicialForm({ inicial, onGuardar, lateral }: FormProps) {
+  const [f, setF] = useState<InfoForm>(inicial)
   const [saving, setSaving] = useState(false)
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((p) => ({ ...p, [k]: e.target.value }))
+  const set = (k: keyof InfoForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((p) => ({ ...p, [k]: e.target.value }))
 
   const guardarForm = async () => {
-    if (!f.propietario.trim()) { toast('El nombre del propietario es obligatorio', 'error'); return }
     setSaving(true)
-    await guardar({ ...f, precio_esperado: numOrNull(f.precio_esperado), paso: c.paso < 2 && f.origen ? 2 : undefined }, 'Información guardada')
-    setSaving(false)
+    try {
+      await onGuardar(f)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -75,8 +98,8 @@ function InfoForm({ detalle, guardar, toast }: CaptacionTabProps) {
         <section className="rounded-xl border border-border-primary p-4">
           <h3 className="mb-3 text-sm font-semibold text-text-primary">Paso 2 · Primer contacto con el propietario</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div><label className="kibah-label">Nombre *</label><input className="kibah-input" value={f.propietario} onChange={set('propietario')} /></div>
-            <div><label className="kibah-label">Teléfono</label><input className="kibah-input" value={f.telefono} onChange={set('telefono')} /></div>
+            <div><label className="kibah-label">Nombre</label><input className="kibah-input" value={f.propietario} onChange={set('propietario')} placeholder={CAPTACION_SIN_NOMBRE} /></div>
+            <div><label className="kibah-label">Teléfono</label><input className="kibah-input" value={f.telefono} onChange={set('telefono')} placeholder="55 1234 5678" /></div>
             <div><label className="kibah-label">Email</label><input className="kibah-input" type="email" value={f.email} onChange={set('email')} /></div>
             <div><label className="kibah-label">Precio esperado (MXN)</label><input className="kibah-input" inputMode="numeric" value={f.precio_esperado} onChange={set('precio_esperado')} /></div>
             <div><label className="kibah-label">Calle</label><input className="kibah-input" value={f.calle} onChange={set('calle')} /></div>
@@ -107,7 +130,7 @@ function InfoForm({ detalle, guardar, toast }: CaptacionTabProps) {
         </section>
       </div>
 
-      <LlenarDesdeChat captacion={c} guardar={guardar} toast={toast} />
+      {lateral}
     </div>
   )
 }

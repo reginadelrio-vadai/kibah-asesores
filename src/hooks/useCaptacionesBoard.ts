@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { apiFetch } from '@/lib/utils/api-client'
+import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import type { CaptacionColumna, CaptacionListItem } from '@/types/captacion'
 
-export type CaptacionVista = 'kanban' | 'lista'
+export type CaptacionVista = 'pipeline' | 'lista'
 
 export interface CaptacionFiltrosState {
   q: string
@@ -22,7 +22,7 @@ function qs(f: CaptacionFiltrosState, vista: CaptacionVista, extra: Record<strin
 
 interface ListaResp { data: CaptacionListItem[]; total: number; pagination: { next_cursor: string | null } }
 
-/** Tablero de captaciones: kanban por grupo de pasos o lista paginada por cursor. */
+/** Pipeline de captación por etapa o lista paginada por cursor. */
 export function useCaptacionesBoard(filtros: CaptacionFiltrosState, vista: CaptacionVista) {
   const [columnas, setColumnas] = useState<CaptacionColumna[]>([])
   const [lista, setLista] = useState<CaptacionListItem[]>([])
@@ -38,7 +38,7 @@ export function useCaptacionesBoard(filtros: CaptacionFiltrosState, vista: Capta
     let vivo = true
     const run = async () => {
       try {
-        if (vista === 'kanban') {
+        if (vista === 'pipeline') {
           const r = await apiFetch<{ columnas: CaptacionColumna[] }>(`/api/captaciones?${query}`)
           if (vivo) setColumnas(r.columnas)
         } else {
@@ -60,17 +60,45 @@ export function useCaptacionesBoard(filtros: CaptacionFiltrosState, vista: Capta
 
   const masLista = useCallback(async () => {
     if (!cursor) return
-    const r = await apiFetch<ListaResp>(`/api/captaciones?${qs(filtros, 'lista', { cursor })}`)
-    setLista((p) => [...p, ...r.data])
-    setCursor(r.pagination.next_cursor)
+    try {
+      const r = await apiFetch<ListaResp>(`/api/captaciones?${qs(filtros, 'lista', { cursor })}`)
+      setLista((p) => [...p, ...r.data])
+      setCursor(r.pagination.next_cursor)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar más captaciones')
+    }
   }, [cursor, filtros])
 
-  const masColumna = useCallback(async (colId: string) => {
-    const col = columnas.find((c) => c.id === colId)
+  const masColumna = useCallback(async (etapa: string) => {
+    const col = columnas.find((c) => c.etapa === etapa)
     if (!col?.nextCursor) return
-    const r = await apiFetch<ListaResp>(`/api/captaciones?${qs(filtros, 'lista', { cursor: col.nextCursor, columna: colId })}`)
-    setColumnas((cols) => cols.map((c) => (c.id === colId ? { ...c, captaciones: [...c.captaciones, ...r.data], nextCursor: r.pagination.next_cursor } : c)))
+    try {
+      const r = await apiFetch<ListaResp>(`/api/captaciones?${qs(filtros, 'lista', { cursor: col.nextCursor, etapa })}`)
+      setColumnas((cols) => cols.map((c) => (c.etapa === etapa ? { ...c, captaciones: [...c.captaciones, ...r.data], nextCursor: r.pagination.next_cursor } : c)))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar más captaciones')
+    }
   }, [columnas, filtros])
 
-  return { columnas, lista, total, hasMoreLista: !!cursor, loading, error, reload, masLista, masColumna }
+  /** Mueve la tarjeta de columna al instante y guarda; si falla, recarga. */
+  const mover = useCallback(async (id: string, etapa: string): Promise<boolean> => {
+    const origen = columnas.find((c) => c.captaciones.some((x) => x.id === id))
+    const item = origen?.captaciones.find((x) => x.id === id)
+    if (!origen || !item || origen.etapa === etapa) return false
+    setColumnas((cols) => cols.map((c) => {
+      if (c.etapa === origen.etapa) return { ...c, captaciones: c.captaciones.filter((x) => x.id !== id), total: c.total - 1 }
+      if (c.etapa === etapa) return { ...c, captaciones: [{ ...item, etapa }, ...c.captaciones], total: c.total + 1 }
+      return c
+    }))
+    try {
+      await apiFetch(`/api/captaciones/${id}`, { method: 'PATCH', body: jsonBody({ etapa }) })
+      return true
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo mover la captación')
+      reload()
+      return false
+    }
+  }, [columnas, reload])
+
+  return { columnas, lista, total, hasMoreLista: !!cursor, loading, error, reload, masLista, masColumna, mover }
 }

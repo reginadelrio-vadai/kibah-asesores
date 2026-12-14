@@ -2,12 +2,13 @@ import { z } from 'zod'
 import {
   CAPTACION_DOC_CATEGORIAS,
   CAPTACION_ESTATUS,
+  CAPTACION_ETAPA,
   CAPTACION_MODALIDADES,
   CAPTACION_OPERACIONES,
+  CAPTACION_SIN_NOMBRE,
   CAPTACION_SITUACIONES,
   EXPEDIENTE_MAX_BYTES,
 } from '@/lib/utils/constants'
-import { CAPTACION_PASO_MAX } from '@/lib/utils/constants-captacion'
 
 // transform antes de .optional(): así una llave ausente sigue ausente (ERROR-JOURNAL #12).
 const texto = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable().optional()
@@ -19,7 +20,8 @@ const numero = z.number({ error: 'Número inválido' }).nonnegative().nullable()
 const checklist = z.record(z.string().max(200), z.boolean())
 
 export const captacionDatosSchema = z.object({
-  propietario: z.string().trim().min(1, { message: 'El nombre del propietario es obligatorio' }).max(150),
+  // Opcional: vacío se guarda como CAPTACION_SIN_NOMBRE (la columna es NOT NULL).
+  propietario: z.string().trim().max(150).transform((v) => v || CAPTACION_SIN_NOMBRE).optional(),
   telefono: texto(30),
   email: z.string().trim().email({ message: 'Email inválido' }).max(150).nullable().optional().or(z.literal('').transform(() => null)),
   origen: texto(40),
@@ -40,11 +42,12 @@ export const captacionCreateSchema = captacionDatosSchema.extend({
 
 const estatus = Object.values(CAPTACION_ESTATUS) as [string, ...string[]]
 const modalidades = Object.values(CAPTACION_MODALIDADES) as [string, ...string[]]
+const etapas = Object.values(CAPTACION_ETAPA) as [string, ...string[]]
 
 export const captacionUpdateSchema = captacionDatosSchema.partial().extend({
   asesor_id: uuid.nullable().optional(),
-  paso: z.number().int().min(1).max(CAPTACION_PASO_MAX).optional(),
   estatus: z.enum(estatus).optional(),
+  etapa: z.enum(etapas).optional(),
   servicios: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
   modalidad: enumOpcional(modalidades),
   pct_comision: z.number({ error: 'Comisión inválida' }).min(0).max(100).nullable().optional(),
@@ -58,9 +61,9 @@ export const captacionUpdateSchema = captacionDatosSchema.partial().extend({
 })
 
 export const captacionesQuerySchema = z.object({
-  vista: z.enum(['kanban', 'lista']).default('kanban'),
+  vista: z.enum(['pipeline', 'lista']).default('lista'),
   cursor: z.string().regex(/^\d+$/).optional(),
-  columna: z.string().trim().max(30).optional().transform((v) => v || undefined),
+  etapa: z.enum(etapas).optional().or(z.literal('').transform(() => undefined)),
   estatus: z.enum(estatus).optional().or(z.literal('').transform(() => undefined)),
   asesor: uuid.optional().or(z.literal('').transform(() => undefined)),
   q: z.string().trim().max(100).optional().transform((v) => v || undefined),
@@ -81,4 +84,9 @@ export const captacionDocumentoSchema = captacionUploadSchema.extend({
 
 export const buscarPropiedadesSchema = z.object({
   q: z.string().trim().min(2, { message: 'Escribe al menos 2 letras' }).max(100),
+})
+
+export const captacionResumenQuerySchema = z.object({
+  asesor: uuid.optional().or(z.literal('').transform(() => undefined)),
+  cursor: z.string().datetime({ offset: true }).optional(),
 })

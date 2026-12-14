@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { procesarEvento } from '@/lib/services/whaapy-sync-service'
 
 /**
- * Webhook de Whaapy (registrar en Whaapy con eventos message.received, contact.created
- * y contact.stage_changed). Firma: HMAC-SHA256 hex del body crudo con WHAAPY_WEBHOOK_SECRET
+ * Webhook de Whaapy (registrar en Whaapy con eventos message.received, contact.created,
+ * contact.stage_changed y contact.updated — este último crea captaciones y su historial de tags). Firma: HMAC-SHA256 hex del body crudo con WHAAPY_WEBHOOK_SECRET
  * en el header X-Webhook-Signature.
  */
 export async function POST(request: NextRequest) {

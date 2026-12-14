@@ -7,6 +7,8 @@ export const CRM_TABLES_013 = {
   MOVIMIENTOS: 'kibah_crm_movimientos',
   CAPTACIONES: 'kibah_crm_captaciones',
   CAPTACION_DOCUMENTOS: 'kibah_crm_captacion_documentos',
+  /** sql/014 */
+  CAPTACION_ACTIVIDAD: 'kibah_crm_captacion_actividad',
 } as const
 export const RPC_PIPELINE_RESUMEN = 'kibah_crm_pipeline_resumen'
 
@@ -60,6 +62,8 @@ export const REPARTO_PER_PAGE = 30
 // ── Captación ───────────────────────────────────────────────────
 /** Tag de Whaapy que marca a un contacto como propietario a captar. */
 export const CAPTACION_TAG = 'captacion'
+/** Nombre mientras no se captura el del propietario (nada en Captación es obligatorio). */
+export const CAPTACION_SIN_NOMBRE = 'Sin nombre'
 export const CAPTACION_PER_PAGE = 30
 export const CAPTACION_ORIGENES = ['Facebook', 'Flyer', 'Conocidos', 'Redes sociales', 'Whaapy', 'Otro'] as const
 export const CAPTACION_TIPOS_PROPIEDAD = ['Departamento', 'Casa', 'Terreno', 'Local comercial', 'Oficina', 'Bodega', 'Otro'] as const
@@ -99,6 +103,35 @@ export const CAPTACION_DOC_CATEGORIAS: Record<string, string> = {
   contrato_corretaje: 'Contrato de corretaje',
   otro: 'Otro',
 }
+/** Pipeline de captación (sql/014). El orden del arreglo es el orden de las columnas. */
+export const CAPTACION_ETAPA = {
+  PROSPECTO: 'prospecto',
+  PRIMER_CONTACTO: 'primer_contacto',
+  PRESENTACION_SERVICIOS: 'presentacion_servicios',
+  MODALIDAD_COMISION: 'modalidad_comision',
+  DOCUMENTACION: 'documentacion',
+  CONTRATO_CORRETAJE: 'contrato_corretaje',
+  GRABACION_CONTENIDO: 'grabacion_contenido',
+  INTEGRACION_INFORMACION: 'integracion_informacion',
+  ALTA_CRM_WEB: 'alta_crm_web',
+  LISTA_COMERCIALIZAR: 'lista_comercializar',
+} as const
+export type CaptacionEtapaId = (typeof CAPTACION_ETAPA)[keyof typeof CAPTACION_ETAPA]
+export const CAPTACION_ETAPAS: { id: CaptacionEtapaId; label: string; color: string }[] = [
+  { id: CAPTACION_ETAPA.PROSPECTO, label: 'Prospecto (tag Whaapy)', color: '#94A3B8' },
+  { id: CAPTACION_ETAPA.PRIMER_CONTACTO, label: 'Primer contacto', color: '#60A5FA' },
+  { id: CAPTACION_ETAPA.PRESENTACION_SERVICIOS, label: 'Presentación de servicios', color: '#818CF8' },
+  { id: CAPTACION_ETAPA.MODALIDAD_COMISION, label: 'Modalidad y comisión', color: '#A78BFA' },
+  { id: CAPTACION_ETAPA.DOCUMENTACION, label: 'Documentación', color: '#F59E0B' },
+  { id: CAPTACION_ETAPA.CONTRATO_CORRETAJE, label: 'Contrato de corretaje', color: '#E8892B' },
+  { id: CAPTACION_ETAPA.GRABACION_CONTENIDO, label: 'Grabación / contenido', color: '#F472B6' },
+  { id: CAPTACION_ETAPA.INTEGRACION_INFORMACION, label: 'Integración de información', color: '#2DD4BF' },
+  { id: CAPTACION_ETAPA.ALTA_CRM_WEB, label: 'Alta CRM y Web', color: '#38BDF8' },
+  { id: CAPTACION_ETAPA.LISTA_COMERCIALIZAR, label: 'Lista para comercializar', color: '#10B981' },
+]
+/** Historial de "quién etiquetó a quién" que se muestra en el panel de Actividad Whaapy. */
+export const CAPTACION_ACTIVIDAD_LIMIT = 30
+export const CAPTACION_ACTIVIDAD_DIAS = 7
 export const CAPTACION_LLENAR_MODEL = 'claude-opus-5-5'
 export const CAPTACION_LLENAR_MAX_MENSAJES = 80
 

@@ -32,3 +32,18 @@ export async function getContacto(id: string): Promise<WhaapyContact | null> {
 export function tieneTagCaptacion(c: Pick<WhaapyContact, 'tags'>): boolean {
   return (c.tags ?? []).some((t) => typeof t === 'string' && t.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === CAPTACION_TAG)
 }
+
+interface WhaapyAgente { id: string; name: string | null; email: string | null }
+
+/** Nombre de un usuario de Whaapy (updated_by del webhook) con GET /team/v1. */
+export async function nombreUsuarioWhaapy(userId: string | null): Promise<string | null> {
+  if (!userId) return null
+  try {
+    const res = await whaapyFetch<{ agents?: WhaapyAgente[] }>('/team/v1')
+    const a = (Array.isArray(res.agents) ? res.agents : []).find((x) => x.id === userId)
+    return a ? a.name?.trim() || a.email || null : null
+  } catch {
+    // Sin permiso team:read o Whaapy caído: se guarda el id y la UI muestra "Usuario de Whaapy".
+    return null
+  }
+}

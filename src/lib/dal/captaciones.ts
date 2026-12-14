@@ -1,7 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { escapeIlike } from '@/lib/utils/ilike'
-import { CAPTACION_PER_PAGE, CRM_TABLES_013 } from '@/lib/utils/constants'
-import { CAPTACION_TABS } from '@/lib/utils/constants-captacion'
+import { CAPTACION_ESTATUS, CAPTACION_ETAPA, CAPTACION_ETAPAS, CAPTACION_MODALIDADES, CAPTACION_PER_PAGE, CRM_TABLES_013 } from '@/lib/utils/constants'
 import type { Captacion, CaptacionColumna, CaptacionListItem } from '@/types/captacion'
 
 const TABLE = CRM_TABLES_013.CAPTACIONES
@@ -11,9 +10,8 @@ export interface CaptacionFiltros {
   soloAsesorId?: string
   asesorId?: string
   estatus?: string
+  etapa?: string
   q?: string
-  pasoMin?: number
-  pasoMax?: number
 }
 
 /** Agrega el nombre del asesor (una sola consulta a profiles). */
@@ -35,8 +33,7 @@ function baseQuery(f: CaptacionFiltros) {
   if (f.soloAsesorId) q = q.eq('asesor_id', f.soloAsesorId)
   else if (f.asesorId) q = q.eq('asesor_id', f.asesorId)
   if (f.estatus) q = q.eq('estatus', f.estatus)
-  if (f.pasoMin !== undefined) q = q.gte('paso', f.pasoMin)
-  if (f.pasoMax !== undefined) q = q.lte('paso', f.pasoMax)
+  if (f.etapa) q = q.eq('etapa', f.etapa)
   if (f.q) {
     const term = escapeIlike(f.q.replace(/[,()]/g, ' '))
     if (term) q = q.or(`propietario.ilike.%${term}%,telefono.ilike.%${term}%,colonia.ilike.%${term}%,calle.ilike.%${term}%`)
@@ -65,14 +62,39 @@ export async function getCaptacionesPage(f: CaptacionFiltros, cursor?: string | 
   }
 }
 
-/** Kanban: una columna por pestaña (grupo de pasos). */
-export async function getCaptacionesKanban(f: CaptacionFiltros, perPage: number): Promise<CaptacionColumna[]> {
+/** Pipeline: una columna por etapa con su primera página. */
+export async function getCaptacionesPipeline(f: CaptacionFiltros, perPage: number): Promise<CaptacionColumna[]> {
   return Promise.all(
-    CAPTACION_TABS.map(async (t) => {
-      const page = await getCaptacionesPage({ ...f, pasoMin: t.min, pasoMax: t.max }, null, perPage)
-      return { id: t.id, label: t.label, captaciones: page.data, total: page.total, nextCursor: page.nextCursor }
+    CAPTACION_ETAPAS.map(async (e) => {
+      const page = await getCaptacionesPage({ ...f, etapa: e.id }, null, perPage)
+      return { etapa: e.id, captaciones: page.data, total: page.total, nextCursor: page.nextCursor }
     })
   )
+}
+
+function conteoQuery(f: Pick<CaptacionFiltros, 'soloAsesorId' | 'asesorId'>) {
+  const supabase = createAdminClient()
+  let q = supabase.from(TABLE).select('id', { count: 'exact', head: true }).neq('estatus', CAPTACION_ESTATUS.DESCARTADA)
+  if (f.soloAsesorId) q = q.eq('asesor_id', f.soloAsesorId)
+  else if (f.asesorId) q = q.eq('asesor_id', f.asesorId)
+  return q
+}
+
+async function contar(q: PromiseLike<{ count: number | null; error: { message: string } | null }>): Promise<number> {
+  const { count, error } = await q
+  if (error) throw new Error(error.message)
+  return count ?? 0
+}
+
+/** Conteos de arriba (sin descartadas). Respeta el alcance del asesor. */
+export async function getCaptacionesConteos(f: Pick<CaptacionFiltros, 'soloAsesorId' | 'asesorId'>) {
+  const [enProceso, exclusivas, esperandoDocumentos, listas] = await Promise.all([
+    contar(conteoQuery(f).neq('etapa', CAPTACION_ETAPA.LISTA_COMERCIALIZAR)),
+    contar(conteoQuery(f).eq('modalidad', CAPTACION_MODALIDADES.EXCLUSIVA)),
+    contar(conteoQuery(f).eq('etapa', CAPTACION_ETAPA.DOCUMENTACION)),
+    contar(conteoQuery(f).eq('etapa', CAPTACION_ETAPA.LISTA_COMERCIALIZAR)),
+  ])
+  return { enProceso, exclusivas, esperandoDocumentos, listas }
 }
 
 export async function getCaptacionById(id: string): Promise<CaptacionListItem | null> {
@@ -92,12 +114,12 @@ export async function createCaptacion(data: CaptacionInsert): Promise<Captacion>
   return row as Captacion
 }
 
-export async function insertCaptaciones(rows: CaptacionInsert[]): Promise<number> {
-  if (rows.length === 0) return 0
+export async function insertCaptaciones(rows: CaptacionInsert[]): Promise<Captacion[]> {
+  if (rows.length === 0) return []
   const supabase = createAdminClient()
-  const { error } = await supabase.from(TABLE).insert(rows)
+  const { data, error } = await supabase.from(TABLE).insert(rows).select('*')
   if (error) throw new Error(error.message)
-  return rows.length
+  return (data ?? []) as Captacion[]
 }
 
 export async function updateCaptacion(id: string, patch: Partial<Captacion>): Promise<Captacion> {
@@ -154,4 +176,12 @@ export async function getCaptacionesSinWhaapy(limit = 5000): Promise<Pick<Captac
     .limit(limit)
   if (error) throw new Error(error.message)
   return (data ?? []) as Pick<Captacion, 'id' | 'telefono'>[]
+}
+
+/** Ids de las captaciones de un asesor (para limitar su historial de actividad). */
+export async function getCaptacionIdsDeAsesor(asesorId: string): Promise<string[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.from(TABLE).select('id').eq('asesor_id', asesorId).limit(5000)
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as { id: string }[]).map((r) => r.id)
 }

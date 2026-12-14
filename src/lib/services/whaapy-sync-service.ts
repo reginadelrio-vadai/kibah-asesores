@@ -162,7 +162,7 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
     }
     case WHAAPY_EVENTOS.CONTACT_UPDATED: {
       // Captación: el contacto recibió el tag de propietario a captar.
-      return procesarContactoCaptacion(contactId, d.updated_fields)
+      return procesarContactoCaptacion({ contactId, updatedFields: d.updated_fields, updatedBy: str(d.updated_by), timestamp: str(d.timestamp) })
     }
     default:
       return 'ignorado'
