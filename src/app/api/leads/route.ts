@@ -4,6 +4,7 @@ import { errorResponse } from '@/lib/auth/lead-auth'
 import { leadCreateSchema, leadsQuerySchema } from '@/lib/validations/leads'
 import * as leadsDal from '@/lib/dal/leads'
 import { LEAD_ETAPA_NUEVO, LEAD_ORIGENES } from '@/lib/utils/constants'
+import { crearLeadEnWhaapy } from '@/lib/services/lead-service'
 
 /** Kanban (primera página por etapa) o lista paginada por cursor. */
 export async function GET(request: NextRequest) {
@@ -56,7 +57,9 @@ export async function POST(request: NextRequest) {
       origen: datos.origen ?? LEAD_ORIGENES[0],
       created_by: auth.userId,
     })
-    return NextResponse.json({ data: lead }, { status: 201 })
+    // Se crea también en Whaapy, con su etapa y asesor (si falla, el lead queda en el CRM con un aviso).
+    const aviso = await crearLeadEnWhaapy(lead)
+    return NextResponse.json({ data: lead, aviso }, { status: 201 })
   } catch (err) {
     return errorResponse(err)
   }

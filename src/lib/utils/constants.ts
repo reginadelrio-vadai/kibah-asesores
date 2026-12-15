@@ -223,6 +223,10 @@ export const WHAAPY_API_URL = 'https://api.whaapy.com'
 export const WHAAPY_APP_URL = 'https://app.whaapy.com'
 /** Páginas de 100 contactos por cada llamada a "Sincronizar" (límite de 100 requests/min). */
 export const WHAAPY_SYNC_MAX_PAGES = 10
+/** Leads: sincronización automática de los contactos recientes al abrir y cada 5 min. */
+export const WHAAPY_AUTO_SYNC_MS = 5 * 60 * 1000
+/** Mínimo entre dos sincronizaciones automáticas en el servidor (varios asesores con Leads abierto). */
+export const WHAAPY_AUTO_SYNC_MIN_MS = 60 * 1000
 export const WHAAPY_MENSAJES_LIMIT = 50
 /** Cada cuánto se refresca el chat abierto (ms). */
 export const WHAAPY_CHAT_POLL_MS = 15000

@@ -11,7 +11,8 @@ import type { Lead } from '@/types/leads'
 interface Props {
   catalogos: LeadsCatalogos
   onClose: () => void
-  onCreated: (lead: Lead) => void
+  /** aviso: el lead se creó, pero algo de Whaapy no se pudo (sin teléfono, asesor sin usuario…). */
+  onCreated: (lead: Lead, aviso?: string) => void
   onError: (msg: string) => void
 }
 
@@ -28,7 +29,7 @@ export function LeadCreateModal({ catalogos, onClose, onCreated, onError }: Prop
   const crear = async () => {
     setSaving(true)
     try {
-      const r = await apiFetch<{ data: Lead }>('/api/leads', {
+      const r = await apiFetch<{ data: Lead; aviso?: string }>('/api/leads', {
         method: 'POST',
         body: jsonBody({
           nombre: f.nombre,
@@ -44,7 +45,7 @@ export function LeadCreateModal({ catalogos, onClose, onCreated, onError }: Prop
           asesor_id: catalogos.isAdmin ? f.asesor_id || null : undefined,
         }),
       })
-      onCreated(r.data)
+      onCreated(r.data, r.aviso)
     } catch (e) {
       onError(e instanceof Error ? e.message : 'No se pudo crear el lead')
     } finally {

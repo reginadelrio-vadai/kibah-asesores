@@ -5,6 +5,7 @@ import { Building2, FileCheck, FileSignature, ListTodo, Loader2, MessageCircle, 
 import { Modal } from '@/components/ui/Modal'
 import { Tabs, type TabItem } from '@/components/ui/Tabs'
 import { useLeadDetalle } from '@/hooks/useLeadDetalle'
+import { useLeadWhaapyRefresh } from '@/hooks/useLeadWhaapyRefresh'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { formatHace } from '@/lib/utils/fechas'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
@@ -70,10 +71,19 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
     if (msg) toast(msg, type)
   }
 
+  // Al abrir, trae de Whaapy lo nuevo del lead (etapa, asesor, motivo, rango, notas) y refresca si cambió.
+  const desdeWhaapy = useLeadWhaapyRefresh(leadId, catalogos.whaapy, () => void changed('Lead actualizado con la información de Whaapy'))
+
   const etapaColor = catalogos.etapas.find((e) => e.id === lead?.etapa_id)?.color
 
   const headerExtra = lead && (
     <div className="flex flex-wrap items-center gap-2">
+      {desdeWhaapy && (
+        <span className="inline-flex items-center gap-1 text-xs text-text-tertiary">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+          Revisando Whaapy…
+        </span>
+      )}
       {saving && <Loader2 className="h-4 w-4 animate-spin text-text-tertiary" strokeWidth={1.5} />}
       <select
         className="kibah-input !h-9 !w-52 font-medium"

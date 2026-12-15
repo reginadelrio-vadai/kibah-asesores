@@ -6,6 +6,7 @@ import { KanbanSquare, Loader2, MessagesSquare, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/hooks/useToast'
 import { useLeadsCatalogos } from '@/hooks/useLeadsCatalogos'
+import { useWhaapyAutoSync } from '@/hooks/useWhaapyAutoSync'
 import { FILTROS_VACIOS, useLeadsBoard, type LeadsFiltrosState, type LeadsVista } from '@/hooks/useLeadsBoard'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { LeadsFiltros } from './LeadsFiltros'
@@ -28,6 +29,8 @@ export function LeadsView() {
   const chats = vista === 'lista' && !!catalogos?.whaapy
   const board = useLeadsBoard(filtros, chats ? 'kanban' : vista)
   const { show, node } = useToast()
+  // Trae solos los contactos nuevos o modificados en Whaapy al entrar y cada 5 min.
+  useWhaapyAutoSync(!!catalogos?.whaapy, board.reload)
 
   // El lead abierto vive en la URL (?lead=<id>) para poder abrirlo desde Mi Día.
   const searchParams = useSearchParams()
@@ -95,7 +98,7 @@ export function LeadsView() {
           catalogos={catalogos}
           onClose={() => setCreando(false)}
           onError={(m) => show(m, 'error')}
-          onCreated={(lead) => { setCreando(false); board.reload(); show('Lead creado'); abrir(lead.id) }}
+          onCreated={(lead, aviso) => { setCreando(false); board.reload(); show(aviso ?? 'Lead creado', aviso ? 'warning' : 'success'); abrir(lead.id) }}
         />
       )}
       {abierto && <LeadModal key={abierto} leadId={abierto} catalogos={catalogos} onClose={cerrar} onChanged={board.reload} toast={show} tabInicial={tabInicial} />}

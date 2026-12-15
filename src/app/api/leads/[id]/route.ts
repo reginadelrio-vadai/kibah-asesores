@@ -6,7 +6,7 @@ import { getNotasByLead } from '@/lib/dal/lead-notas'
 import { getTareasByLead } from '@/lib/dal/lead-tareas'
 import { getDesarrollosByLead } from '@/lib/dal/lead-desarrollos'
 import { getDocumentosByLead, deleteDocumento } from '@/lib/dal/lead-documentos'
-import { cambiarEtapa, LeadError, sincronizarValor } from '@/lib/services/lead-service'
+import { cambiarEtapa, LeadError, sincronizarAsesor, sincronizarValor } from '@/lib/services/lead-service'
 import type { Lead } from '@/types/leads'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -51,6 +51,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     if (Object.keys(patch).length > 0) {
       const actualizado = await leadsDal.updateLead(id, patch)
       if (resto.valor !== undefined && resto.valor !== access.lead.valor) aviso = await sincronizarValor(actualizado)
+      // Reasignación: también en Whaapy (el contacto y sus conversaciones pasan al agente del asesor).
+      if (asesor_id !== undefined && asesor_id !== access.lead.asesor_id) aviso = (await sincronizarAsesor(actualizado)) ?? aviso
     }
 
     if (etapa_id) {

@@ -120,3 +120,9 @@
 - **Causa:** Bug del lado de Whaapy. Su servidor enruta `GET /conversations/v1` (la ruta documentada para listar) como "obtener la conversación con id `v1`", y su base de datos falla. Además, `whaapyFetch` pasaba el mensaje crudo, SQL incluido, a la pantalla.
 - **Fix:** `listConversaciones` prueba variantes de la ruta (`/conversations/v1/`, `/conversations`, `/conversations/v1`) y recuerda la que responde con una lista. Los mensajes "Failed query…" se cambian por "error interno de Whaapy" y el detalle (truncado) queda solo en los logs.
 - **Regla:** No mostrar el texto crudo de errores de APIs externas: truncarlo y filtrar SQL o trazas. Si un endpoint documentado falla por un bug del proveedor, reportarlo al proveedor y tener una ruta alterna.
+
+## 21. Lint: `setState` síncrono dentro de un `useEffect` (2026-12-15)
+- **Error:** `react-hooks/set-state-in-effect` en `useLeadWhaapyRefresh`: el efecto llamaba `setActualizando(true)` antes de lanzar la petición.
+- **Causa:** Se usó una bandera de "cargando" que se prende al inicio del efecto.
+- **Fix:** Guardar en estado el id del lead cuyo refresco ya terminó (`listo`) y derivar en el render `activo && listo !== leadId`; el `setState` solo ocurre en el callback de la promesa.
+- **Regla:** Los estados de "cargando" de un efecto se derivan (comparando con el último id terminado), no se prenden con `setState` al inicio del efecto.

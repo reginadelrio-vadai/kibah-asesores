@@ -243,14 +243,14 @@ export async function getLeadsParaSugerencias(asesorId: string | null, etapaIds:
 }
 
 /** Leads ya ligados a estos contactos de Whaapy. */
-export type LeadDeWhaapy = Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id' | 'campana' | 'motivo' | 'presupuesto'>
+export type LeadDeWhaapy = Pick<Lead, 'id' | 'etapa_id' | 'whaapy_contact_id' | 'campana' | 'motivo' | 'presupuesto' | 'asesor_id'>
 
 export async function getLeadsByWhaapyIds(ids: string[]): Promise<LeadDeWhaapy[]> {
   if (ids.length === 0) return []
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from(TABLE)
-    .select('id, etapa_id, whaapy_contact_id, campana, motivo, presupuesto')
+    .select('id, etapa_id, whaapy_contact_id, campana, motivo, presupuesto, asesor_id')
     .in('whaapy_contact_id', ids)
   if (error) throw new Error(error.message)
   return (data ?? []) as LeadDeWhaapy[]

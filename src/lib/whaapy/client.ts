@@ -90,6 +90,8 @@ export interface WhaapyContact {
   /** Notas internas del contacto en Whaapy (un solo texto). */
   notes?: string | null
   funnel_stage: { id: string; name: string } | null
+  /** Agente de Whaapy asignado al contacto (sus conversaciones se le asignan a él). */
+  assigned_agent_id?: string | null
   source: string | null
   created_at: string
   last_contact_at: string | null
@@ -100,8 +102,13 @@ interface ContactsPage {
   pagination: { has_more: boolean; next_cursor: string | null }
 }
 
-export async function listContacts(cursor?: string | null): Promise<ContactsPage> {
-  const qs = new URLSearchParams({ limit: '100', sort_by: 'created_at', sort_order: 'asc' })
+/** 'todos': del más viejo al más nuevo (sync completo). 'recientes': los modificados más recientemente. */
+export async function listContacts(cursor?: string | null, orden: 'todos' | 'recientes' = 'todos'): Promise<ContactsPage> {
+  const qs = new URLSearchParams(
+    orden === 'recientes'
+      ? { limit: '100', sort_by: 'updated_at', sort_order: 'desc' }
+      : { limit: '100', sort_by: 'created_at', sort_order: 'asc' }
+  )
   if (cursor) qs.set('cursor', cursor)
   return whaapyFetch<ContactsPage>(`/contacts/v1?${qs.toString()}`)
 }

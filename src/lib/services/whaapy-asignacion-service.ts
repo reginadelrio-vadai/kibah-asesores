@@ -84,3 +84,34 @@ export async function aplicarAsignacion(agenteId: string | null, contactId: stri
   await leadsDal.updateLead(lead.id, { asesor_id: userId })
   return 'asesor asignado'
 }
+
+/** Agente de Whaapy de un usuario del CRM (por correo o nombre). null si no tiene. */
+export async function agenteDeUsuario(userId: string, mapa?: MapaAgentes): Promise<string | null> {
+  const { usuarios } = mapa ?? (await mapearAgentes())
+  for (const [agenteId, uid] of Array.from(usuarios.entries())) if (uid === userId) return agenteId
+  return null
+}
+
+/**
+ * Sync de contactos: el agente asignado al contacto en Whaapy (assigned_agent_id) pasa a ser el
+ * asesor del lead. Solo consulta el equipo si algún contacto trae agente.
+ */
+export async function aplicarAgentesContactos(
+  contactos: { id: string; assigned_agent_id?: string | null }[],
+  leads: { id: string; whaapy_contact_id: string | null; asesor_id: string | null }[]
+): Promise<number> {
+  const conAgente = contactos.filter((c) => c.assigned_agent_id)
+  if (conAgente.length === 0) return 0
+  const { usuarios } = await mapearAgentes()
+  const porContacto = new Map(leads.map((l) => [l.whaapy_contact_id, l]))
+  const porAsesor = new Map<string, string[]>()
+  for (const c of conAgente) {
+    const lead = porContacto.get(c.id)
+    const userId = usuarios.get(c.assigned_agent_id as string)
+    if (!lead || !userId || lead.asesor_id === userId) continue
+    porAsesor.set(userId, [...(porAsesor.get(userId) ?? []), lead.id])
+  }
+  let n = 0
+  for (const [userId, ids] of Array.from(porAsesor.entries())) n += await leadsDal.setAsesorLeads(ids, userId)
+  return n
+}

@@ -1,5 +1,5 @@
 import { WHAAPY_CAMPO_VALOR, WHAAPY_CONVERSACIONES_LIMIT } from '@/lib/utils/constants'
-import { whaapyFetch } from './client'
+import { whaapyFetch, WhaapyError, type WhaapyContact } from './client'
 
 /**
  * Whaapy no tiene valor por etapa ni "deals": el valor del cliente se guarda como
@@ -120,4 +120,29 @@ export async function listAgentes(): Promise<AgenteWhaapy[]> {
       return id ? { id, nombre: str(a.name), email: str(a.email) } : null
     })
     .filter((a): a is AgenteWhaapy => !!a)
+}
+
+export interface ContactoDetalle {
+  contacto: WhaapyContact
+  /** Conversación más reciente del contacto (para saber a qué agente está asignado). */
+  conversacionId: string | null
+}
+
+/** Un contacto con sus conversaciones (GET /contacts/v1/{id}). null si ya no existe en Whaapy. */
+export async function getContactoDetalle(id: string): Promise<ContactoDetalle | null> {
+  let body: Record<string, unknown>
+  try {
+    body = await whaapyFetch<Record<string, unknown>>(`/contacts/v1/${encodeURIComponent(id)}`)
+  } catch (err) {
+    if (err instanceof WhaapyError && err.status === 404) return null
+    throw err
+  }
+  const c = obj(body.contact ?? body.data ?? body) as Partial<WhaapyContact>
+  if (typeof c.id !== 'string') return null
+  const convs = (Array.isArray(body.conversations) ? body.conversations : []).map(obj)
+  convs.sort((a, b) => (str(b.last_message_at) ?? '').localeCompare(str(a.last_message_at) ?? ''))
+  return {
+    contacto: { ...c, tags: Array.isArray(c.tags) ? c.tags : [] } as WhaapyContact,
+    conversacionId: str(convs[0]?.id),
+  }
 }
