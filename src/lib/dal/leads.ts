@@ -23,11 +23,15 @@ export interface LeadFiltros {
   asesorId?: string
   etapaId?: string
   q?: string
-  /** Rangos de fecha (YYYY-MM-DD, días locales completos): creación y última actualización. */
+  /** Rangos de fecha (YYYY-MM-DD, días locales completos). */
   creadoDesde?: string
   creadoHasta?: string
-  actualizadoDesde?: string
-  actualizadoHasta?: string
+  /** Última actividad del asesor en el CRM (ultima_actividad_at). */
+  actividadDesde?: string
+  actividadHasta?: string
+  /** Último mensaje de WhatsApp del cliente (ultimo_mensaje_at). */
+  mensajeDesde?: string
+  mensajeHasta?: string
   chips?: string[]
 }
 
@@ -43,10 +47,15 @@ function baseQuery(f: LeadFiltros, etapas: LeadEtapa[]) {
   if (f.soloAsesorId) q = q.eq('asesor_id', f.soloAsesorId)
   else if (f.asesorId) q = q.eq('asesor_id', f.asesorId)
   if (f.etapaId) q = q.eq('etapa_id', f.etapaId)
-  if (f.creadoDesde) q = q.gte('created_at', inicioFechaLocal(f.creadoDesde).toISOString())
-  if (f.creadoHasta) q = q.lt('created_at', inicioFechaLocal(f.creadoHasta, 1).toISOString())
-  if (f.actualizadoDesde) q = q.gte('updated_at', inicioFechaLocal(f.actualizadoDesde).toISOString())
-  if (f.actualizadoHasta) q = q.lt('updated_at', inicioFechaLocal(f.actualizadoHasta, 1).toISOString())
+  const rangos = [
+    ['created_at', f.creadoDesde, f.creadoHasta],
+    ['ultima_actividad_at', f.actividadDesde, f.actividadHasta],
+    ['ultimo_mensaje_at', f.mensajeDesde, f.mensajeHasta],
+  ] as const
+  for (const [col, desde, hasta] of rangos) {
+    if (desde) q = q.gte(col, inicioFechaLocal(desde).toISOString())
+    if (hasta) q = q.lt(col, inicioFechaLocal(hasta, 1).toISOString())
+  }
 
   if (f.q) {
     // Comas y paréntesis rompen el filtro or() de PostgREST.
@@ -121,7 +130,7 @@ export async function getPipelineResumen(asesorId: string | null): Promise<Pipel
 export async function getKanban(f: LeadFiltros): Promise<KanbanColumna[]> {
   const etapas = await getEtapas()
   const visibles = f.etapaId ? etapas.filter((e) => e.id === f.etapaId) : etapas
-  const conFechas = !!(f.creadoDesde || f.creadoHasta || f.actualizadoDesde || f.actualizadoHasta)
+  const conFechas = !!(f.creadoDesde || f.creadoHasta || f.actividadDesde || f.actividadHasta || f.mensajeDesde || f.mensajeHasta)
   const sinFiltros = !f.q && !conFechas && (f.chips ?? []).length === 0
   const resumen = new Map(
     (await getPipelineResumen(f.soloAsesorId ?? f.asesorId ?? null)).map((r) => [r.etapa_id, r.valor])

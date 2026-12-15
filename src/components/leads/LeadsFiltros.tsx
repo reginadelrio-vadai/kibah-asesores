@@ -14,7 +14,7 @@ interface Props {
 
 export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
   const chips = Object.values(LEAD_FILTROS).filter((c) => c !== LEAD_FILTROS.SIN_ASIGNAR || catalogos.isAdmin)
-  const conFechas = !!(filtros.creadoDesde || filtros.creadoHasta || filtros.actualizadoDesde || filtros.actualizadoHasta)
+  const conFechas = [filtros.creadoDesde, filtros.creadoHasta, filtros.actividadDesde, filtros.actividadHasta, filtros.mensajeDesde, filtros.mensajeHasta].some(Boolean)
   const toggle = (c: string) =>
     onChange({ ...filtros, chips: filtros.chips.includes(c) ? filtros.chips.filter((x) => x !== c) : [...filtros.chips, c] })
 
@@ -44,10 +44,16 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
           onChange={(creadoDesde, creadoHasta) => onChange({ ...filtros, creadoDesde, creadoHasta })}
         />
         <RangoFechas
-          etiqueta="Última actualización"
-          desde={filtros.actualizadoDesde}
-          hasta={filtros.actualizadoHasta}
-          onChange={(actualizadoDesde, actualizadoHasta) => onChange({ ...filtros, actualizadoDesde, actualizadoHasta })}
+          etiqueta="Última actividad del asesor"
+          desde={filtros.actividadDesde}
+          hasta={filtros.actividadHasta}
+          onChange={(actividadDesde, actividadHasta) => onChange({ ...filtros, actividadDesde, actividadHasta })}
+        />
+        <RangoFechas
+          etiqueta="Último mensaje del cliente"
+          desde={filtros.mensajeDesde}
+          hasta={filtros.mensajeHasta}
+          onChange={(mensajeDesde, mensajeHasta) => onChange({ ...filtros, mensajeDesde, mensajeHasta })}
         />
       </div>
       <div className="flex flex-wrap gap-1.5">

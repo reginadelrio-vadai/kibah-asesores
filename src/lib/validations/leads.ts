@@ -44,11 +44,13 @@ export const leadsQuerySchema = z.object({
   etapa: z.string().trim().max(60).optional().transform((v) => v || undefined),
   asesor: uuid.optional().or(z.literal('').transform(() => undefined)),
   q: z.string().trim().max(100).optional().transform((v) => v || undefined),
-  // Rangos de fecha (YYYY-MM-DD, día local): creación y última actualización del lead.
+  // Rangos de fecha (YYYY-MM-DD, día local): creación, última actividad del asesor y último mensaje del cliente.
   creado_desde: fechaFiltro,
   creado_hasta: fechaFiltro,
-  actualizado_desde: fechaFiltro,
-  actualizado_hasta: fechaFiltro,
+  actividad_desde: fechaFiltro,
+  actividad_hasta: fechaFiltro,
+  mensaje_desde: fechaFiltro,
+  mensaje_hasta: fechaFiltro,
   chips: z
     .string()
     .optional()

@@ -10,11 +10,13 @@ export interface LeadsFiltrosState {
   q: string
   etapa: string
   asesor: string
-  /** Rangos de fecha (YYYY-MM-DD): creación y última actualización. */
+  /** Rangos de fecha (YYYY-MM-DD): creación, última actividad del asesor y último mensaje del cliente. */
   creadoDesde: string
   creadoHasta: string
-  actualizadoDesde: string
-  actualizadoHasta: string
+  actividadDesde: string
+  actividadHasta: string
+  mensajeDesde: string
+  mensajeHasta: string
   chips: string[]
 }
 
@@ -24,8 +26,10 @@ export const FILTROS_VACIOS: LeadsFiltrosState = {
   asesor: '',
   creadoDesde: '',
   creadoHasta: '',
-  actualizadoDesde: '',
-  actualizadoHasta: '',
+  actividadDesde: '',
+  actividadHasta: '',
+  mensajeDesde: '',
+  mensajeHasta: '',
   chips: [],
 }
 
@@ -36,8 +40,10 @@ function qs(f: LeadsFiltrosState, vista: LeadsVista, extra: Record<string, strin
   if (f.asesor) p.set('asesor', f.asesor)
   if (f.creadoDesde) p.set('creado_desde', f.creadoDesde)
   if (f.creadoHasta) p.set('creado_hasta', f.creadoHasta)
-  if (f.actualizadoDesde) p.set('actualizado_desde', f.actualizadoDesde)
-  if (f.actualizadoHasta) p.set('actualizado_hasta', f.actualizadoHasta)
+  if (f.actividadDesde) p.set('actividad_desde', f.actividadDesde)
+  if (f.actividadHasta) p.set('actividad_hasta', f.actividadHasta)
+  if (f.mensajeDesde) p.set('mensaje_desde', f.mensajeDesde)
+  if (f.mensajeHasta) p.set('mensaje_hasta', f.mensajeHasta)
   if (f.chips.length) p.set('chips', f.chips.join(','))
   return p.toString()
 }
