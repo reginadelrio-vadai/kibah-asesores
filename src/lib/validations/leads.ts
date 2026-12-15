@@ -34,6 +34,8 @@ export const leadUpdateSchema = leadDatosSchema.partial().extend({
   no_leido: z.boolean().optional(),
 })
 
+const fechaFiltro = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('').transform(() => undefined))
+
 const chipValues = Object.values(LEAD_FILTROS) as [string, ...string[]]
 
 export const leadsQuerySchema = z.object({
@@ -42,6 +44,11 @@ export const leadsQuerySchema = z.object({
   etapa: z.string().trim().max(60).optional().transform((v) => v || undefined),
   asesor: uuid.optional().or(z.literal('').transform(() => undefined)),
   q: z.string().trim().max(100).optional().transform((v) => v || undefined),
+  // Rangos de fecha (YYYY-MM-DD, día local): creación y última actualización del lead.
+  creado_desde: fechaFiltro,
+  creado_hasta: fechaFiltro,
+  actualizado_desde: fechaFiltro,
+  actualizado_hasta: fechaFiltro,
   chips: z
     .string()
     .optional()

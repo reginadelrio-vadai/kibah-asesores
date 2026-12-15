@@ -2,8 +2,9 @@
 
 import { Search } from 'lucide-react'
 import { LEAD_FILTROS, LEAD_FILTRO_LABELS } from '@/lib/utils/constants'
-import type { LeadsFiltrosState } from '@/hooks/useLeadsBoard'
+import { FILTROS_VACIOS, type LeadsFiltrosState } from '@/hooks/useLeadsBoard'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
+import { RangoFechas } from './RangoFechas'
 
 interface Props {
   filtros: LeadsFiltrosState
@@ -13,6 +14,7 @@ interface Props {
 
 export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
   const chips = Object.values(LEAD_FILTROS).filter((c) => c !== LEAD_FILTROS.SIN_ASIGNAR || catalogos.isAdmin)
+  const conFechas = !!(filtros.creadoDesde || filtros.creadoHasta || filtros.actualizadoDesde || filtros.actualizadoHasta)
   const toggle = (c: string) =>
     onChange({ ...filtros, chips: filtros.chips.includes(c) ? filtros.chips.filter((x) => x !== c) : [...filtros.chips, c] })
 
@@ -34,6 +36,20 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
           </select>
         )}
       </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <RangoFechas
+          etiqueta="Creado"
+          desde={filtros.creadoDesde}
+          hasta={filtros.creadoHasta}
+          onChange={(creadoDesde, creadoHasta) => onChange({ ...filtros, creadoDesde, creadoHasta })}
+        />
+        <RangoFechas
+          etiqueta="Última actualización"
+          desde={filtros.actualizadoDesde}
+          hasta={filtros.actualizadoHasta}
+          onChange={(actualizadoDesde, actualizadoHasta) => onChange({ ...filtros, actualizadoDesde, actualizadoHasta })}
+        />
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {chips.map((c) => {
           const on = filtros.chips.includes(c)
@@ -48,8 +64,8 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
             </button>
           )
         })}
-        {(filtros.chips.length > 0 || filtros.q || filtros.etapa || filtros.asesor) && (
-          <button className="px-2 text-xs text-text-tertiary hover:text-text-primary" onClick={() => onChange({ q: '', etapa: '', asesor: '', chips: [] })}>
+        {(filtros.chips.length > 0 || filtros.q || filtros.etapa || filtros.asesor || conFechas) && (
+          <button className="px-2 text-xs text-text-tertiary hover:text-text-primary" onClick={() => onChange(FILTROS_VACIOS)}>
             Limpiar filtros
           </button>
         )}

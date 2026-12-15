@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { escapeIlike } from '@/lib/utils/ilike'
-import { haceDias } from '@/lib/utils/fechas'
+import { haceDias, inicioFechaLocal } from '@/lib/utils/fechas'
 import {
   CRM_TABLES,
   LEAD_ALERTA_DIAS_DEFAULT,
@@ -23,6 +23,11 @@ export interface LeadFiltros {
   asesorId?: string
   etapaId?: string
   q?: string
+  /** Rangos de fecha (YYYY-MM-DD, días locales completos): creación y última actualización. */
+  creadoDesde?: string
+  creadoHasta?: string
+  actualizadoDesde?: string
+  actualizadoHasta?: string
   chips?: string[]
 }
 
@@ -38,6 +43,10 @@ function baseQuery(f: LeadFiltros, etapas: LeadEtapa[]) {
   if (f.soloAsesorId) q = q.eq('asesor_id', f.soloAsesorId)
   else if (f.asesorId) q = q.eq('asesor_id', f.asesorId)
   if (f.etapaId) q = q.eq('etapa_id', f.etapaId)
+  if (f.creadoDesde) q = q.gte('created_at', inicioFechaLocal(f.creadoDesde).toISOString())
+  if (f.creadoHasta) q = q.lt('created_at', inicioFechaLocal(f.creadoHasta, 1).toISOString())
+  if (f.actualizadoDesde) q = q.gte('updated_at', inicioFechaLocal(f.actualizadoDesde).toISOString())
+  if (f.actualizadoHasta) q = q.lt('updated_at', inicioFechaLocal(f.actualizadoHasta, 1).toISOString())
 
   if (f.q) {
     // Comas y paréntesis rompen el filtro or() de PostgREST.
@@ -112,14 +121,15 @@ export async function getPipelineResumen(asesorId: string | null): Promise<Pipel
 export async function getKanban(f: LeadFiltros): Promise<KanbanColumna[]> {
   const etapas = await getEtapas()
   const visibles = f.etapaId ? etapas.filter((e) => e.id === f.etapaId) : etapas
-  const sinFiltros = !f.q && (f.chips ?? []).length === 0
+  const conFechas = !!(f.creadoDesde || f.creadoHasta || f.actualizadoDesde || f.actualizadoHasta)
+  const sinFiltros = !f.q && !conFechas && (f.chips ?? []).length === 0
   const resumen = new Map(
     (await getPipelineResumen(f.soloAsesorId ?? f.asesorId ?? null)).map((r) => [r.etapa_id, r.valor])
   )
   return Promise.all(
     visibles.map(async (etapa) => {
       const page = await getLeadsPage({ ...f, etapaId: etapa.id }, null, LEADS_PER_COLUMN, etapas)
-      // Con búsqueda o chips el total por etapa no aplica: se suma solo lo cargado.
+      // Con búsqueda, fechas o chips el total por etapa no aplica: se suma solo lo cargado.
       const valor = sinFiltros
         ? resumen.get(etapa.id) ?? 0
         : page.data.reduce((a, l) => a + (Number(l.valor ?? l.presupuesto) || 0), 0)

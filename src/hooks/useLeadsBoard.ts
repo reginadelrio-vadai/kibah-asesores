@@ -10,7 +10,23 @@ export interface LeadsFiltrosState {
   q: string
   etapa: string
   asesor: string
+  /** Rangos de fecha (YYYY-MM-DD): creación y última actualización. */
+  creadoDesde: string
+  creadoHasta: string
+  actualizadoDesde: string
+  actualizadoHasta: string
   chips: string[]
+}
+
+export const FILTROS_VACIOS: LeadsFiltrosState = {
+  q: '',
+  etapa: '',
+  asesor: '',
+  creadoDesde: '',
+  creadoHasta: '',
+  actualizadoDesde: '',
+  actualizadoHasta: '',
+  chips: [],
 }
 
 function qs(f: LeadsFiltrosState, vista: LeadsVista, extra: Record<string, string> = {}): string {
@@ -18,6 +34,10 @@ function qs(f: LeadsFiltrosState, vista: LeadsVista, extra: Record<string, strin
   if (f.q.trim()) p.set('q', f.q.trim())
   if (f.etapa) p.set('etapa', f.etapa)
   if (f.asesor) p.set('asesor', f.asesor)
+  if (f.creadoDesde) p.set('creado_desde', f.creadoDesde)
+  if (f.creadoHasta) p.set('creado_hasta', f.creadoHasta)
+  if (f.actualizadoDesde) p.set('actualizado_desde', f.actualizadoDesde)
+  if (f.actualizadoHasta) p.set('actualizado_hasta', f.actualizadoHasta)
   if (f.chips.length) p.set('chips', f.chips.join(','))
   return p.toString()
 }

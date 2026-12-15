@@ -6,7 +6,7 @@ import { KanbanSquare, Loader2, MessagesSquare, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/hooks/useToast'
 import { useLeadsCatalogos } from '@/hooks/useLeadsCatalogos'
-import { useLeadsBoard, type LeadsFiltrosState, type LeadsVista } from '@/hooks/useLeadsBoard'
+import { FILTROS_VACIOS, useLeadsBoard, type LeadsFiltrosState, type LeadsVista } from '@/hooks/useLeadsBoard'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { LeadsFiltros } from './LeadsFiltros'
 import { LeadsKanban } from './LeadsKanban'
@@ -18,7 +18,6 @@ import { ConversacionesPanel } from './ConversacionesPanel'
 import { formatMXNCorto } from '@/lib/utils/fechas'
 import { LEAD_ETAPAS_CERRADAS } from '@/lib/utils/constants'
 
-const FILTROS_VACIOS: LeadsFiltrosState = { q: '', etapa: '', asesor: '', chips: [] }
 
 export function LeadsView() {
   const { catalogos, error: errCat } = useLeadsCatalogos()

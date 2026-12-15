@@ -2,7 +2,6 @@ import {
   Building2,
   FileText,
   Calendar,
-  MessageSquare,
   Megaphone,
   FileSignature,
   Users,
@@ -42,7 +41,6 @@ export function getCrmNav(isAdmin: boolean): NavItem[] {
     { label: 'Calendario', href: isAdmin ? ROUTES.ADMIN_CALENDARIO : ROUTES.CALENDARIO, icon: Calendar, permission: 'calendario.view' },
     { label: 'PDF', href: ROUTES.PDF, icon: FileText, permission: 'pdf.view' },
     { label: 'Carta Propuesta', href: ROUTES.CARTA_PROPUESTA, icon: FileSignature, permission: 'carta_propuesta.view' },
-    { label: 'Whaapy', href: ROUTES.WHAAPY, icon: MessageSquare, permission: 'whaapy.view' },
     { label: 'Anuncios', href: isAdmin ? ROUTES.ADMIN_ANUNCIOS : ROUTES.ANUNCIOS, icon: Megaphone, permission: 'anuncios.view', unreadBadge: true },
   ]
 }

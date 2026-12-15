@@ -18,6 +18,11 @@ export function diasDesde(iso: string, now = new Date()): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / DAY_MS))
 }
 
+/** Inicio del día local de una fecha YYYY-MM-DD; con `dias` se recorre (1 = inicio del día siguiente). */
+export function inicioFechaLocal(ymd: string, dias = 0): Date {
+  return new Date(new Date(`${ymd}T00:00:00${APP_UTC_OFFSET}`).getTime() + dias * DAY_MS)
+}
+
 export function haceDias(dias: number, now = new Date()): Date {
   return new Date(now.getTime() - dias * DAY_MS)
 }
