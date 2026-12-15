@@ -24,6 +24,17 @@ export const WHAAPY_CONVERSACIONES_LIMIT = 50
 /** Asignación de asesores desde Whaapy: conversaciones por página (máx. de Whaapy) y páginas por corrida. */
 export const WHAAPY_ASIGNACION_PAGINA = 100
 export const WHAAPY_ASIGNACION_MAX_PAGES = 30
+/** Campos personalizados del contacto en Whaapy que se pasan al lead. */
+export const WHAAPY_CAMPO_MOTIVO = 'motivo_de_compra'
+export const WHAAPY_CAMPO_RANGO = 'rango_presupuesto'
+/** Largo máximo del motivo del lead (mismo que valida el PATCH de leads). */
+export const LEAD_MOTIVO_MAX = 40
+/** Prefijos de las notas que el CRM crea con datos de Whaapy (también evitan duplicarlas). */
+export const WHAAPY_NOTA_PREFIJOS = {
+  MOTIVO: 'Motivo de compra (Whaapy): ',
+  RANGO: 'Rango de presupuesto (Whaapy): ',
+  NOTAS: 'Notas de Whaapy: ',
+} as const
 
 // ── Reparto y Finanzas ──────────────────────────────────────────
 /** Reparto por default cuando un desarrollo no tiene configuración propia (% sobre la comisión). */

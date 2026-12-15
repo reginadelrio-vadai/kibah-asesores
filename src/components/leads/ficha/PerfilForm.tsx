@@ -81,6 +81,8 @@ export function PerfilForm({ lead, onSaved, toast }: PerfilFormProps) {
           <select className="kibah-input" value={f.motivo} onChange={set('motivo')}>
             <option value="">—</option>
             {LEAD_MOTIVOS.map((m) => <option key={m}>{m}</option>)}
+            {/* Motivo que llegó de Whaapy con otro texto */}
+            {f.motivo && !(LEAD_MOTIVOS as readonly string[]).includes(f.motivo) && <option>{f.motivo}</option>}
           </select>
         </div>
         <div>

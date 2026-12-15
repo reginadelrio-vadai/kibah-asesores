@@ -5,6 +5,7 @@ import { getContacto, tieneTagCaptacion } from '@/lib/whaapy/captacion'
 import { procesarContactoCaptacion } from '@/lib/services/captacion-sync'
 import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
 import { aplicarAsignacion } from '@/lib/services/whaapy-asignacion-service'
+import { aplicarDatosContacto, aplicarDatosWhaapy, camposLeadNuevo, type ContactoConDatos } from '@/lib/services/whaapy-datos-lead'
 import { LEAD_ETAPA_APARTADO, LEAD_ETAPA_NUEVO, LEAD_ORIGENES, WHAAPY_EVENTOS, WHAAPY_SYNC_MAX_PAGES } from '@/lib/utils/constants'
 
 const ORIGEN_WHAAPY = LEAD_ORIGENES[1]
@@ -34,6 +35,8 @@ export interface SyncResultado {
   creados: number
   actualizados: number
   ligados: number
+  /** Notas creadas con motivo_de_compra, rango_presupuesto y notas del contacto. */
+  notas: number
   nextCursor: string | null
 }
 
@@ -53,6 +56,7 @@ export async function sincronizarContactos(cursor: string | null): Promise<SyncR
   let creados = 0
   let actualizados = 0
   let ligados = 0
+  let notas = 0
   let next = cursor
 
   for (let page = 0; page < WHAAPY_SYNC_MAX_PAGES; page++) {
@@ -90,15 +94,22 @@ export async function sincronizarContactos(cursor: string | null): Promise<SyncR
     }
     creados += await leadsDal.insertLeads(nuevos)
 
+    // Motivo de compra, rango de presupuesto y notas: a todos los leads ligados de esta página.
+    const ligadosPagina = await leadsDal.getLeadsByWhaapyIds(res.contacts.map((c) => c.id))
+    notas += (await aplicarDatosWhaapy(res.contacts, ligadosPagina)).notas
+
     next = res.pagination.has_more ? res.pagination.next_cursor : null
     if (!next) break
   }
 
-  return { etapas: etapasRes, creados, actualizados, ligados, nextCursor: next }
+  return { etapas: etapasRes, creados, actualizados, ligados, notas, nextCursor: next }
 }
 
-function leadDesdeContacto(c: Pick<WhaapyContact, 'id' | 'name' | 'phone_number' | 'email' | 'created_at'> & { tags?: unknown }, etapaId: string): leadsDal.LeadInsert {
+type ContactoNuevo = Pick<WhaapyContact, 'id' | 'name' | 'phone_number' | 'email' | 'created_at'> & ContactoConDatos & { tags?: unknown }
+
+function leadDesdeContacto(c: ContactoNuevo, etapaId: string): leadsDal.LeadInsert {
   return {
+    ...camposLeadNuevo(c),
     nombre: c.name?.trim() || c.phone_number || 'Sin nombre',
     telefono: c.phone_number,
     email: c.email,
@@ -117,6 +128,7 @@ interface WebhookEnvelope {
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {})
 
 async function etapaLocal(whaapyStageId: string | null): Promise<string | null> {
   if (!whaapyStageId) return null
@@ -184,27 +196,37 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
       return 'mensaje registrado'
     }
     case WHAAPY_EVENTOS.CONTACT_UPDATED: {
-      // Cambiaron los tags: actualiza el origen del lead y, si trae el de captación, crea la captación.
-      const origen = await actualizarOrigenLead(contactId, d.updated_fields)
+      // Actualiza origen (tags), motivo, presupuesto y notas del lead; si trae el tag de captación, crea la captación.
+      const origen = await actualizarLeadDesdeContacto(contactId, d.updated_fields)
       const captacion = await procesarContactoCaptacion({ contactId, updatedFields: d.updated_fields, updatedBy: str(d.updated_by), timestamp: str(d.timestamp) })
       return origen ? `${origen}; ${captacion}` : captacion
     }
     case WHAAPY_EVENTOS.CONVERSATION_ASSIGNED:
-      return aplicarAsignacion(str(d.assigned_to), telefono)
+      return aplicarAsignacion(str(d.assigned_to) ?? str(obj(d.assigned_to).id) ?? str(obj(d.assignedTo).agentId), str(d.contact_id), telefono)
     default:
       return 'ignorado'
   }
 }
 
-/** contact.updated con cambio de tags: el origen del lead (campana) sigue a los tags de Whaapy. */
-async function actualizarOrigenLead(contactId: string | null, updatedFields: unknown): Promise<string | null> {
+/**
+ * contact.updated: el origen del lead (campana) sigue a los tags de Whaapy y los campos
+ * motivo_de_compra / rango_presupuesto / notas se pasan como notas del lead.
+ */
+async function actualizarLeadDesdeContacto(contactId: string | null, updatedFields: unknown): Promise<string | null> {
   if (!contactId) return null
-  if (Array.isArray(updatedFields) && !updatedFields.includes('tags')) return null
   const lead = await leadsDal.findLeadByWhaapyContact(contactId)
   if (!lead) return null
   const contacto = await getContacto(contactId)
-  const campana = contacto ? origenDesdeTags(contacto.tags) : null
-  if (!campana || campana === lead.campana) return null
-  await leadsDal.updateLead(lead.id, { campana })
-  return 'origen actualizado'
+  if (!contacto) return null
+  const hecho: string[] = []
+  if (!Array.isArray(updatedFields) || updatedFields.includes('tags')) {
+    const campana = origenDesdeTags(contacto.tags)
+    if (campana && campana !== lead.campana) {
+      await leadsDal.updateLead(lead.id, { campana })
+      hecho.push('origen actualizado')
+    }
+  }
+  const datos = await aplicarDatosContacto(contacto)
+  if (datos) hecho.push(datos)
+  return hecho.length ? hecho.join('; ') : null
 }

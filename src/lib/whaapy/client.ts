@@ -85,6 +85,10 @@ export interface WhaapyContact {
   name: string | null
   email: string | null
   tags: string[]
+  /** Campos personalizados (clave-valor, sin tipo): motivo_de_compra, rango_presupuesto… */
+  custom_fields?: Record<string, unknown> | null
+  /** Notas internas del contacto en Whaapy (un solo texto). */
+  notes?: string | null
   funnel_stage: { id: string; name: string } | null
   source: string | null
   created_at: string

@@ -52,3 +52,21 @@ export async function deleteNota(id: string, leadId: string): Promise<void> {
   const { error } = await supabase.from(TABLE).delete().eq('id', id).eq('lead_id', leadId)
   if (error) throw new Error(error.message)
 }
+
+/** Textos de las notas de varios leads (para no duplicar las que trae Whaapy). */
+export async function getTextosNotas(leadIds: string[]): Promise<{ lead_id: string; texto: string }[]> {
+  if (leadIds.length === 0) return []
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.from(TABLE).select('lead_id, texto').in('lead_id', leadIds)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as { lead_id: string; texto: string }[]
+}
+
+/** Notas sin autor (vienen de Whaapy). */
+export async function insertNotasSistema(rows: { lead_id: string; texto: string }[]): Promise<number> {
+  if (rows.length === 0) return 0
+  const supabase = createAdminClient()
+  const { error } = await supabase.from(TABLE).insert(rows.map((r) => ({ ...r, autor_id: null })))
+  if (error) throw new Error(error.message)
+  return rows.length
+}

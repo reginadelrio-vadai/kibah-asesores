@@ -71,9 +71,11 @@ export async function sincronizarAsignaciones(): Promise<AsignacionResultado> {
 }
 
 /** Webhook conversation.assigned: pasa el agente asignado al asesor del lead. */
-export async function aplicarAsignacion(agenteId: string | null, telefono: string | null): Promise<string> {
-  if (!agenteId || !telefono) return 'asignación sin datos'
-  const lead = await leadsDal.findLeadByTelefono(telefono)
+export async function aplicarAsignacion(agenteId: string | null, contactId: string | null, telefono: string | null): Promise<string> {
+  if (!agenteId || (!contactId && !telefono)) return 'asignación sin datos'
+  const lead =
+    (contactId ? await leadsDal.findLeadByWhaapyContact(contactId) : null) ??
+    (telefono ? await leadsDal.findLeadByTelefono(telefono) : null)
   if (!lead) return 'sin lead'
   const { usuarios } = await mapearAgentes()
   const userId = usuarios.get(agenteId)
