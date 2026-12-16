@@ -7,6 +7,7 @@ import { formatFechaHora } from '@/lib/utils/fechas'
 import type { WhaapyFicha, WhaapyFichaPatch } from '@/types/whaapy-contacto'
 import { TagsEditor } from './TagsEditor'
 import { CamposEditor } from './CamposEditor'
+import { NotasWhaapy } from './NotasWhaapy'
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'warning') => void
 
@@ -48,7 +49,7 @@ export function WhaapyContactoTab({ apiUrl, toast, onChanged }: Props) {
   )
 }
 
-type Texto = 'nombre' | 'email' | 'empresa' | 'direccion' | 'ciudad' | 'estado' | 'codigoPostal' | 'pais' | 'notas'
+type Texto = 'nombre' | 'email' | 'empresa' | 'direccion' | 'ciudad' | 'estado' | 'codigoPostal' | 'pais'
 const CAMPOS: { k: Texto; label: string; max: number }[] = [
   { k: 'nombre', label: 'Nombre', max: 150 },
   { k: 'email', label: 'Correo', max: 150 },
@@ -70,7 +71,7 @@ interface FormProps {
 
 /** Se monta de nuevo (key) con cada versión de la ficha: el estado inicial sale de las props. */
 function FichaForm({ ficha, onGuardar, onRecargar, recargando, toast }: FormProps) {
-  const inicial = Object.fromEntries([...CAMPOS.map((c) => c.k), 'notas'].map((k) => [k, ficha[k as Texto] ?? ''])) as Record<Texto, string>
+  const inicial = Object.fromEntries(CAMPOS.map((c) => [c.k, ficha[c.k] ?? ''])) as Record<Texto, string>
   const [f, setF] = useState(inicial)
   const [tags, setTags] = useState(ficha.tags)
   const [campos, setCampos] = useState(ficha.campos)
@@ -140,7 +141,7 @@ function FichaForm({ ficha, onGuardar, onRecargar, recargando, toast }: FormProp
 
       <section className="rounded-xl border border-border-primary p-4">
         <h4 className="mb-3 text-sm font-semibold text-text-primary">Notas de Whaapy</h4>
-        <textarea className="kibah-input min-h-[140px] py-2" value={f.notas} maxLength={10000} disabled={bloqueado} placeholder="Sin notas" onChange={(e) => setF((p) => ({ ...p, notas: e.target.value }))} />
+        <NotasWhaapy notas={ficha.notas} disabled={bloqueado} onAgregar={(texto) => onGuardar({ nuevaNota: texto }).catch((e: unknown) => toast(e instanceof Error ? e.message : 'No se pudo agregar la nota', 'error'))} />
       </section>
 
       <section className="rounded-xl border border-border-primary p-4">

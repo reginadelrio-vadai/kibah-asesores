@@ -1,12 +1,14 @@
 import * as leadsDal from '@/lib/dal/leads'
 import * as notasDal from '@/lib/dal/lead-notas'
 import type { WhaapyContact } from '@/lib/whaapy/client'
+import { esNotaDelCrm, notasDeContacto } from '@/lib/whaapy/notas'
+import type { NotaWhaapy } from '@/types/whaapy-contacto'
 import type { Lead } from '@/types/leads'
 import { LEAD_MOTIVO_MAX, LEAD_MOTIVOS, WHAAPY_CAMPO_MOTIVO, WHAAPY_CAMPO_RANGO, WHAAPY_NOTA_PREFIJOS } from '@/lib/utils/constants'
 
 /**
  * Datos del lead que viven en Whaapy: los campos personalizados motivo_de_compra y rango_presupuesto
- * y las notas internas del contacto. Se guardan como notas del lead (sin autor) y, si el lead aún no
+ * y las notas del contacto (lista; sin las que el propio CRM escribió allá). Se guardan como notas del lead (sin autor) y, si el lead aún no
  * los tiene capturados, llenan motivo y presupuesto del formulario.
  */
 export type ContactoConDatos = Pick<WhaapyContact, 'id'> & { custom_fields?: unknown; notes?: unknown }
@@ -14,10 +16,12 @@ export type ContactoConDatos = Pick<WhaapyContact, 'id'> & { custom_fields?: unk
 export interface DatosWhaapy {
   motivo: string | null
   rango: string | null
-  notas: string | null
+  notas: NotaWhaapy[]
 }
 
 const TEXTO_MAX = 2000
+/** Mismo máximo que acepta una nota del lead. */
+const NOTA_MAX = 5000
 const PRESUPUESTO_MIN = 10_000
 const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s-]+/g, '_').trim()
 
@@ -41,7 +45,7 @@ export function datosDesdeContacto(c: ContactoConDatos): DatosWhaapy {
   return {
     motivo: campo(c.custom_fields, WHAAPY_CAMPO_MOTIVO),
     rango: campo(c.custom_fields, WHAAPY_CAMPO_RANGO),
-    notas: typeof c.notes === 'string' && c.notes.trim() ? c.notes.trim().slice(0, TEXTO_MAX) : null,
+    notas: notasDeContacto(c.notes).filter((n) => !esNotaDelCrm(n.texto)),
   }
 }
 
@@ -79,12 +83,15 @@ export function presupuestoDesdeRango(rango: string | null): number | null {
   return valores.length ? Math.round(Math.max(...valores)) : null
 }
 
-/** Textos de nota que corresponden a los datos de Whaapy. */
-export function notasDesdeDatos(d: DatosWhaapy): string[] {
-  const out: string[] = []
-  if (d.motivo) out.push(WHAAPY_NOTA_PREFIJOS.MOTIVO + d.motivo)
-  if (d.rango) out.push(WHAAPY_NOTA_PREFIJOS.RANGO + d.rango)
-  if (d.notas) out.push(WHAAPY_NOTA_PREFIJOS.NOTAS + d.notas)
+/** Notas del lead que corresponden a los datos de Whaapy (cada nota de Whaapy con su fecha original). */
+export function notasDesdeDatos(d: DatosWhaapy): { texto: string; created_at?: string }[] {
+  const out: { texto: string; created_at?: string }[] = []
+  if (d.motivo) out.push({ texto: WHAAPY_NOTA_PREFIJOS.MOTIVO + d.motivo })
+  if (d.rango) out.push({ texto: WHAAPY_NOTA_PREFIJOS.RANGO + d.rango })
+  for (const n of d.notas) {
+    const fecha = n.fecha && !Number.isNaN(Date.parse(n.fecha)) ? new Date(n.fecha).toISOString() : undefined
+    out.push({ texto: (WHAAPY_NOTA_PREFIJOS.NOTAS + n.texto).slice(0, NOTA_MAX), ...(fecha ? { created_at: fecha } : {}) })
+  }
   return out
 }
 
@@ -108,19 +115,19 @@ export async function aplicarDatosWhaapy(contactos: ContactoConDatos[], leads: l
   const porContacto = new Map(leads.map((l) => [l.whaapy_contact_id as string, l]))
   const pares = contactos
     .map((c) => ({ lead: porContacto.get(c.id), datos: datosDesdeContacto(c) }))
-    .filter((p): p is { lead: leadsDal.LeadDeWhaapy; datos: DatosWhaapy } => !!p.lead && !!(p.datos.motivo || p.datos.rango || p.datos.notas))
+    .filter((p): p is { lead: leadsDal.LeadDeWhaapy; datos: DatosWhaapy } => !!p.lead && !!(p.datos.motivo || p.datos.rango || p.datos.notas.length))
   if (pares.length === 0) return { notas: 0, campos: 0 }
 
   const existentes = await notasDal.getTextosNotas(pares.map((p) => p.lead.id))
   const ya = new Set(existentes.map((n) => `${n.lead_id}\n${n.texto}`))
-  const nuevas: { lead_id: string; texto: string }[] = []
+  const nuevas: { lead_id: string; texto: string; created_at?: string }[] = []
   let campos = 0
   for (const { lead, datos } of pares) {
-    for (const texto of notasDesdeDatos(datos)) {
-      const k = `${lead.id}\n${texto}`
+    for (const nota of notasDesdeDatos(datos)) {
+      const k = `${lead.id}\n${nota.texto}`
       if (!ya.has(k)) {
         ya.add(k)
-        nuevas.push({ lead_id: lead.id, texto })
+        nuevas.push({ lead_id: lead.id, ...nota })
       }
     }
     const patch: Partial<Lead> = {}

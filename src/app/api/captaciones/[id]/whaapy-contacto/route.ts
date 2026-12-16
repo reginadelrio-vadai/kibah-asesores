@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const parsed = whaapyFichaPatchSchema.safeParse(await request.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Revisa los campos' }, { status: 400 })
   try {
-    const ficha = await guardarFicha(registro(access.captacion), parsed.data)
+    const ficha = await guardarFicha(registro(access.captacion), parsed.data, access.auth.userId)
     if (!ficha) return NextResponse.json({ error: 'Esta captación no está en Whaapy.' }, { status: 404 })
     const local: Partial<Captacion> = {}
     if (parsed.data.nombre) local.propietario = parsed.data.nombre

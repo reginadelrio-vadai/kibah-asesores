@@ -63,10 +63,12 @@ export async function getTextosNotas(leadIds: string[]): Promise<{ lead_id: stri
 }
 
 /** Notas sin autor (vienen de Whaapy). */
-export async function insertNotasSistema(rows: { lead_id: string; texto: string }[]): Promise<number> {
+export async function insertNotasSistema(rows: { lead_id: string; texto: string; created_at?: string }[]): Promise<number> {
   if (rows.length === 0) return 0
   const supabase = createAdminClient()
-  const { error } = await supabase.from(TABLE).insert(rows.map((r) => ({ ...r, autor_id: null })))
+  // created_at siempre explícito: en un insert masivo las llaves que faltan se mandan como null.
+  const ahora = new Date().toISOString()
+  const { error } = await supabase.from(TABLE).insert(rows.map((r) => ({ ...r, created_at: r.created_at ?? ahora, autor_id: null })))
   if (error) throw new Error(error.message)
   return rows.length
 }

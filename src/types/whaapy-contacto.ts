@@ -1,3 +1,12 @@
+/** Nota del contacto en Whaapy (las que se agregan por API llegan sin id). */
+export interface NotaWhaapy {
+  id: string | null
+  texto: string
+  /** whaapy (escrita en la app) | api (CRM, web u otra integración). */
+  origen: string | null
+  fecha: string | null
+}
+
 /** Contacto de Whaapy completo, normalizado para la pestaña "Datos Whaapy" (lead o captación). */
 export interface WhaapyFicha {
   id: string
@@ -10,8 +19,8 @@ export interface WhaapyFicha {
   estado: string | null
   codigoPostal: string | null
   pais: string | null
-  /** Notas internas del contacto en Whaapy (un solo texto). */
-  notas: string | null
+  /** Notas del contacto en Whaapy, las más recientes primero. */
+  notas: NotaWhaapy[]
   tags: string[]
   /** Campos personalizados como texto (los números y listas se convierten para mostrarlos). */
   campos: Record<string, string>
@@ -32,7 +41,8 @@ export interface WhaapyFichaPatch {
   estado?: string | null
   codigoPostal?: string | null
   pais?: string | null
-  notas?: string | null
+  /** Nota nueva: se agrega en Whaapy (no se pueden editar ni borrar las que ya hay). */
+  nuevaNota?: string
   tags?: string[]
   campos?: Record<string, string>
 }

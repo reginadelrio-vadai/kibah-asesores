@@ -3,6 +3,7 @@ import { requireLeadAccess, isLeadAccessError, errorResponse } from '@/lib/auth/
 import { notaSchema } from '@/lib/validations/leads'
 import { createNota, deleteNota, updateNota } from '@/lib/dal/lead-notas'
 import { touchLead } from '@/lib/dal/leads'
+import { enviarNotaLeadAWhaapy } from '@/lib/services/whaapy-notas-service'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -17,7 +18,9 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   try {
     const nota = await createNota(id, access.auth.userId, parsed.data.texto)
     await touchLead(id)
-    return NextResponse.json({ data: nota }, { status: 201 })
+    // También se agrega en Whaapy (firmada "[CRM · Nombre]"). Si falla, la nota queda en el CRM y se avisa.
+    const aviso = await enviarNotaLeadAWhaapy(access.lead, access.auth.userId, parsed.data.texto)
+    return NextResponse.json({ data: nota, ...(aviso ? { aviso } : {}) }, { status: 201 })
   } catch (err) {
     return errorResponse(err)
   }

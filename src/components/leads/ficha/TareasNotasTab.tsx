@@ -20,9 +20,9 @@ export function TareasNotasTab({ detalle, onChanged, toast }: FichaTabProps) {
     if (!texto.trim()) return
     setGuardandoNota(true)
     try {
-      await apiFetch(`/api/leads/${lead.id}/notas`, { method: 'POST', body: jsonBody({ texto }) })
+      const r = await apiFetch<{ aviso?: string }>(`/api/leads/${lead.id}/notas`, { method: 'POST', body: jsonBody({ texto }) })
       setTexto('')
-      await onChanged('Nota guardada')
+      await onChanged(r.aviso ?? 'Nota guardada (también en Whaapy)', r.aviso ? 'warning' : 'success')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo guardar la nota', 'error')
     } finally {

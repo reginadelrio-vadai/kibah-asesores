@@ -1,6 +1,8 @@
 import { findContactByPhone, whaapyConfigurado } from '@/lib/whaapy/client'
 import { actualizarFicha, getContactoCrudo, normalizarFicha } from '@/lib/whaapy/ficha'
 import { listAgentes } from '@/lib/whaapy/leads-extra'
+import { agregarNotaContacto, textoNotaCrm } from '@/lib/whaapy/notas'
+import { getNombrePerfil } from '@/lib/dal/perfiles'
 import type { WhaapyFicha, WhaapyFichaPatch, WhaapyFichaRespuesta } from '@/types/whaapy-contacto'
 
 /** Lead o captación: lo que hace falta para encontrar su contacto en Whaapy. */
@@ -43,10 +45,18 @@ export async function obtenerFicha(r: RegistroWhaapy): Promise<WhaapyFichaRespue
   return { configurado: true, ficha: normalizarFicha(c, await nombreAgente(c.assigned_agent_id)) }
 }
 
-/** Guarda en Whaapy los cambios de la ficha y regresa el contacto actualizado. */
-export async function guardarFicha(r: RegistroWhaapy, patch: WhaapyFichaPatch): Promise<WhaapyFicha | null> {
+/**
+ * Guarda en Whaapy los cambios de la ficha y regresa el contacto actualizado.
+ * La nota nueva se agrega firmada "[CRM · Nombre]" para que no regrese duplicada al CRM.
+ */
+export async function guardarFicha(r: RegistroWhaapy, patch: WhaapyFichaPatch, autorId: string): Promise<WhaapyFicha | null> {
   const c = await contactoDe(r)
   if (!c) return null
-  const nuevo = await actualizarFicha(c.id as string, patch, c)
+  const { nuevaNota, ...cambios } = patch
+  let nuevo = await actualizarFicha(c.id as string, cambios, c)
+  if (nuevaNota) {
+    await agregarNotaContacto(c.id as string, textoNotaCrm(await getNombrePerfil(autorId), nuevaNota))
+    nuevo = (await getContactoCrudo(c.id as string)) ?? nuevo
+  }
   return normalizarFicha(nuevo, await nombreAgente(nuevo.assigned_agent_id))
 }

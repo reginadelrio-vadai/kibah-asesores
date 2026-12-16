@@ -14,7 +14,7 @@ export const whaapyFichaPatchSchema = z.object({
   codigoPostal: texto(10),
   // Vacío = no se cambia (Whaapy exige un país; su default es MX).
   pais: z.string().trim().toUpperCase().refine((v) => v === '' || /^[A-Z]{2}$/.test(v), { message: 'País: clave de 2 letras (MX)' }).transform((v) => v || undefined).optional(),
-  notas: z.string().max(10000).transform((v) => (v.trim() ? v : null)).nullable().optional(),
+  nuevaNota: z.string().trim().min(1, { message: 'La nota está vacía' }).max(5000).optional(),
   tags: z.array(z.string().trim().min(1).max(60)).max(50).optional(),
   campos: z.record(z.string().trim().min(1).max(80), z.string().max(2000)).optional(),
 })

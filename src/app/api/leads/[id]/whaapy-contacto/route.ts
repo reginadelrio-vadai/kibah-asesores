@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireLeadAccess, isLeadAccessError, errorResponse } from '@/lib/auth/lead-auth'
-import { updateLead } from '@/lib/dal/leads'
+import { touchLead, updateLead } from '@/lib/dal/leads'
+import { createNota } from '@/lib/dal/lead-notas'
 import { whaapyFichaPatchSchema } from '@/lib/validations/whaapy-contacto'
 import { guardarFicha, obtenerFicha, type RegistroWhaapy } from '@/lib/services/whaapy-ficha-service'
 import type { Lead } from '@/types/leads'
@@ -27,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   }
 }
 
-/** Guarda en Whaapy los cambios; nombre y correo también se actualizan en el lead. */
+/** Guarda en Whaapy los cambios; nombre y correo también se actualizan en el lead y la nota nueva queda en sus notas. */
 export async function PATCH(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   const access = await requireLeadAccess(id)
@@ -35,8 +36,12 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const parsed = whaapyFichaPatchSchema.safeParse(await request.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Revisa los campos' }, { status: 400 })
   try {
-    const ficha = await guardarFicha(registro(access.lead), parsed.data)
+    const ficha = await guardarFicha(registro(access.lead), parsed.data, access.auth.userId)
     if (!ficha) return NextResponse.json({ error: 'Este lead no está en Whaapy.' }, { status: 404 })
+    if (parsed.data.nuevaNota) {
+      await createNota(id, access.auth.userId, parsed.data.nuevaNota)
+      await touchLead(id)
+    }
     const local: Partial<Lead> = {}
     if (parsed.data.nombre) local.nombre = parsed.data.nombre
     if (parsed.data.email !== undefined) local.email = parsed.data.email

@@ -33,8 +33,10 @@ export const LEAD_MOTIVO_MAX = 40
 export const WHAAPY_NOTA_PREFIJOS = {
   MOTIVO: 'Motivo de compra (Whaapy): ',
   RANGO: 'Rango de presupuesto (Whaapy): ',
-  NOTAS: 'Notas de Whaapy: ',
+  NOTAS: 'Nota de Whaapy: ',
 } as const
+/** Las notas que el CRM agrega en Whaapy empiezan así ("[CRM · Nombre] texto"); no se vuelven a importar. */
+export const WHAAPY_NOTA_CRM_PREFIJO = '[CRM'
 
 // ── Reparto y Finanzas ──────────────────────────────────────────
 /** Reparto por default cuando un desarrollo no tiene configuración propia (% sobre la comisión). */

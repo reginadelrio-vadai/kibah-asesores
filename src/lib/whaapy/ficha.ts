@@ -1,5 +1,6 @@
 import type { WhaapyFicha, WhaapyFichaPatch } from '@/types/whaapy-contacto'
 import { whaapyFetch, WhaapyError } from './client'
+import { notasDeContacto } from './notas'
 
 /**
  * Contacto completo de Whaapy para mostrarlo y editarlo (GET y PATCH /contacts/v1/{id}).
@@ -33,7 +34,7 @@ export function normalizarFicha(raw: unknown, agente: string | null): WhaapyFich
     estado: str(c.state),
     codigoPostal: str(c.postal_code),
     pais: str(c.country),
-    notas: typeof c.notes === 'string' ? c.notes : null,
+    notas: notasDeContacto(c.notes),
     tags: (Array.isArray(c.tags) ? c.tags : []).filter((t): t is string => typeof t === 'string' && !!t.trim()),
     campos,
     etapa: str(obj(c.funnel_stage).name),
@@ -56,7 +57,7 @@ export async function getContactoCrudo(id: string): Promise<Record<string, unkno
   }
 }
 
-const CAMPOS_WHAAPY: Record<Exclude<keyof WhaapyFichaPatch, 'tags' | 'campos'>, string> = {
+const CAMPOS_WHAAPY: Record<Exclude<keyof WhaapyFichaPatch, 'tags' | 'campos' | 'nuevaNota'>, string> = {
   nombre: 'name',
   email: 'email',
   empresa: 'company',
@@ -65,11 +66,10 @@ const CAMPOS_WHAAPY: Record<Exclude<keyof WhaapyFichaPatch, 'tags' | 'campos'>, 
   estado: 'state',
   codigoPostal: 'postal_code',
   pais: 'country',
-  notas: 'notes',
 }
 
 /**
- * Guarda en Whaapy solo lo que viene en el patch. `tags` reemplaza todos los tags; `campos` se combina
+ * Guarda en Whaapy solo lo que viene en el patch (la nota nueva la agrega el servicio, firmada). `tags` reemplaza todos los tags; `campos` se combina
  * con los existentes (los números se mandan como número si el campo ya era numérico).
  */
 export async function actualizarFicha(id: string, patch: WhaapyFichaPatch, actual: Record<string, unknown>): Promise<Record<string, unknown>> {

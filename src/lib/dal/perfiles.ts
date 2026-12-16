@@ -12,3 +12,10 @@ export async function getPerfilesBasicos(): Promise<PerfilBasico[]> {
   if (error) throw new Error(error.message)
   return (data ?? []) as PerfilBasico[]
 }
+
+/** Nombre de un usuario (para firmar las notas que se mandan a Whaapy). */
+export async function getNombrePerfil(id: string): Promise<string | null> {
+  const { data, error } = await createAdminClient().from('profiles').select('full_name').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as { full_name: string | null } | null)?.full_name ?? null
+}
