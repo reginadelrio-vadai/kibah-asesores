@@ -97,6 +97,7 @@ export const ROUTES = {
   MI_DIA: '/dashboard/mi-dia',
   LEADS: '/dashboard/leads',
   CAPTACION: '/dashboard/captacion',
+  CITAS: '/dashboard/citas',
   ADMIN_CALENDARIO: '/dashboard/admin/calendario',
   ADMIN_ANUNCIOS: '/dashboard/admin/anuncios',
   ADMIN_DESARROLLOS: '/dashboard/admin/desarrollos',
@@ -184,6 +185,16 @@ export const LEAD_FILTRO_LABELS: Record<string, string> = {
 export const TAREA_TIPOS = ['Llamada', 'WhatsApp', 'Cita', 'Visita', 'Correo', 'Seguimiento', 'Otro'] as const
 export const TAREA_ORIGEN = { MANUAL: 'manual', SUGERIDA: 'sugerida' } as const
 export const TAREA_DURACION_DEFAULT_MIN = 30
+
+// ── Citas (sql/018) ──────────────────────────────────────────────
+export const CITA_ESTATUS = { AGENDADA: 'agendada', REALIZADA: 'realizada', NO_ASISTIO: 'no_asistio', CANCELADA: 'cancelada' } as const
+export const CITA_ESTATUS_VALORES = [CITA_ESTATUS.AGENDADA, CITA_ESTATUS.REALIZADA, CITA_ESTATUS.NO_ASISTIO, CITA_ESTATUS.CANCELADA] as const
+export const CITA_ESTATUS_LABELS: Record<string, string> = { agendada: 'Agendada', realizada: 'Realizada', no_asistio: 'No asistió', cancelada: 'Cancelada' }
+export const CITA_MODALIDADES = ['Desarrollo', 'Showroom', 'Oficina', 'Videollamada', 'Otro'] as const
+export const CITA_DURACION_DEFAULT_MIN = 60
+export const CITAS_PER_PAGE = 30
+/** Máximo de citas que se muestran en la ficha de un lead. */
+export const CITAS_POR_LEAD_MAX = 100
 /** Minutos antes del evento para el aviso de Google Calendar. */
 export const TAREA_RECORDATORIO_MIN = 15
 export const MI_DIA_DIAS_PROXIMOS = 7
@@ -249,6 +260,8 @@ export const CRM_TABLES = {
   ETAPAS: 'kibah_crm_lead_etapas',
   TAREAS: 'kibah_crm_lead_tareas',
   NOTAS: 'kibah_crm_lead_notas',
+  RECOMENDACIONES: 'kibah_crm_lead_recomendaciones',
+  CITAS: 'kibah_crm_lead_citas',
   DESARROLLOS: 'kibah_crm_lead_desarrollos',
   DOCUMENTOS: 'kibah_crm_lead_documentos',
 } as const

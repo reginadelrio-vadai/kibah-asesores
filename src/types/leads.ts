@@ -131,6 +131,16 @@ export interface Recomendacion {
   razones: string[]
 }
 
+/** Recomendaciones de IA guardadas del lead (se muestran sin volver a llamar a la IA). */
+export interface RecomendacionesGuardadas {
+  data: Recomendacion[]
+  fuente: 'ia' | 'reglas'
+  /** null: no se guardó (la IA no respondió y se usaron reglas). */
+  guardadas_at: string | null
+  /** Firma del formulario con el que se calcularon (ver lib/utils/recomendaciones.ts). */
+  perfil: string
+}
+
 /** Sugerencia de Mi Día (lead sin tocar, lead nuevo o sin próxima actividad). */
 export interface Sugerencia {
   lead_id: string

@@ -15,6 +15,7 @@ import {
   Wallet,
   BarChart3,
   Percent,
+  CalendarCheck,
   type LucideIcon,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/utils/constants'
@@ -37,6 +38,7 @@ export function getCrmNav(isAdmin: boolean): NavItem[] {
     { label: 'Mi Día', href: ROUTES.MI_DIA, icon: LayoutDashboard },
     { label: 'Leads', href: ROUTES.LEADS, icon: Users },
     { label: 'Captación', href: ROUTES.CAPTACION, icon: Home },
+    { label: 'Citas', href: ROUTES.CITAS, icon: CalendarCheck },
     { label: 'Propiedades', href: ROUTES.PROPIEDADES, icon: Building2, permission: 'propiedades.view' },
     { label: 'Calendario', href: isAdmin ? ROUTES.ADMIN_CALENDARIO : ROUTES.CALENDARIO, icon: Calendar, permission: 'calendario.view' },
     { label: 'PDF', href: ROUTES.PDF, icon: FileText, permission: 'pdf.view' },

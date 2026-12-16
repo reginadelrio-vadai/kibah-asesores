@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link2, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import { Pill } from '@/components/ui/Pill'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
-import { formatMXN } from '@/lib/utils/fechas'
+import { formatFechaHora, formatMXN } from '@/lib/utils/fechas'
+import { firmaPerfil } from '@/lib/utils/recomendaciones'
 import { LEAD_DESARROLLO_ORIGEN } from '@/lib/utils/constants'
-import type { LeadListItem, Recomendacion } from '@/types/leads'
+import type { LeadListItem, Recomendacion, RecomendacionesGuardadas } from '@/types/leads'
 import { DesarrolloCard } from './DesarrolloCard'
 import type { ToastFn } from './types'
 
@@ -18,16 +19,35 @@ interface Props {
   toast: ToastFn
 }
 
-/** La IA cruza el formulario de presupuesto con el inventario y recomienda desarrollos (padres). */
+/**
+ * La IA cruza el formulario de presupuesto con el inventario y recomienda desarrollos (padres).
+ * El resultado se guarda en el lead: al volver a abrir la ficha se muestra sin llamar a la IA (no gasta tokens).
+ */
 export function RecomendacionesIA({ lead, ligados, onLigado, onVerUnidades, toast }: Props) {
   const [loading, setLoading] = useState(false)
-  const [res, setRes] = useState<{ data: Recomendacion[]; fuente: 'ia' | 'reglas' } | null>(null)
+  const [res, setRes] = useState<RecomendacionesGuardadas | null>(null)
+  const [cargadas, setCargadas] = useState<string | null>(null)
   const [ligando, setLigando] = useState<number | null>(null)
 
-  const buscar = async () => {
+  // Recomendaciones guardadas del lead (sin IA).
+  useEffect(() => {
+    let vivo = true
+    apiFetch<{ data: RecomendacionesGuardadas | null }>(`/api/leads/${lead.id}/recomendaciones`)
+      .then((r) => { if (vivo) setRes(r.data) })
+      .catch(() => {})
+      .finally(() => { if (vivo) setCargadas(lead.id) })
+    return () => { vivo = false }
+  }, [lead.id])
+
+  const leyendo = cargadas !== lead.id
+  const desactualizadas = !!res && res.perfil !== firmaPerfil(lead)
+
+  /** forzar: vuelve a llamar a la IA aunque haya recomendaciones guardadas con el mismo formulario. */
+  const buscar = async (forzar: boolean) => {
     setLoading(true)
     try {
-      setRes(await apiFetch<{ data: Recomendacion[]; fuente: 'ia' | 'reglas' }>(`/api/leads/${lead.id}/recomendaciones`, { method: 'POST' }))
+      const r = await apiFetch<{ data: RecomendacionesGuardadas }>(`/api/leads/${lead.id}/recomendaciones`, { method: 'POST', body: jsonBody({ forzar }) })
+      setRes(r.data)
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo buscar', 'error')
     } finally {
@@ -61,11 +81,17 @@ export function RecomendacionesIA({ lead, ligados, onLigado, onVerUnidades, toas
             Cruza su presupuesto ({formatMXN(lead.presupuesto)}){lead.zona ? `, zona ${lead.zona}` : ''}{lead.motivo ? `, ${lead.motivo.toLowerCase()}` : ''} con los desarrollos del inventario.
           </p>
         </div>
-        <button className="kibah-btn-primary !bg-violet-600 hover:!bg-violet-700" onClick={buscar} disabled={loading || !lead.presupuesto}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : res ? <RefreshCw className="h-4 w-4" strokeWidth={1.5} /> : <Sparkles className="h-4 w-4" strokeWidth={1.5} />}
-          {loading ? 'Analizando…' : res ? 'Volver a buscar' : 'Recomendar desarrollos'}
+        <button className="kibah-btn-primary !bg-violet-600 hover:!bg-violet-700" onClick={() => buscar(!!res && !desactualizadas)} disabled={loading || leyendo || !lead.presupuesto}>
+          {loading || leyendo ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : res ? <RefreshCw className="h-4 w-4" strokeWidth={1.5} /> : <Sparkles className="h-4 w-4" strokeWidth={1.5} />}
+          {loading ? 'Analizando…' : !res ? 'Recomendar desarrollos' : desactualizadas ? 'Actualizar recomendaciones' : 'Volver a buscar'}
         </button>
       </div>
+      {res?.guardadas_at && (
+        <p className="mt-2 text-xs text-text-tertiary">
+          Guardadas el {formatFechaHora(res.guardadas_at)}.
+          {desactualizadas ? <span className="text-amber-600"> El formulario cambió desde entonces: actualízalas para que la IA use los datos nuevos.</span> : ' Se muestran sin volver a consultar a la IA.'}
+        </p>
+      )}
       {!lead.presupuesto && <p className="mt-2 text-xs text-amber-600">Captura el presupuesto en el formulario para usar la recomendación.</p>}
 
       {res && res.data.length === 0 && (
