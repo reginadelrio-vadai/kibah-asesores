@@ -15,6 +15,8 @@ export interface LeadCita {
   estatus: CitaEstatus
   estatus_at: string | null
   notas: string | null
+  /** Evento en el Google Calendar del asesor (sql/019). */
+  google_event_id?: string | null
   created_at: string
 }
 

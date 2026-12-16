@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   }
 }
 
-/** Agenda (o registra) una cita del lead. */
+/** Agenda (o registra) una cita del lead: evento en Google Calendar y etapa "Cita agendada" / "Cita concretada". */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   const access = await requireLeadAccess(id)
@@ -26,7 +26,8 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const parsed = citaCreateSchema.safeParse(await request.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Revisa los campos' }, { status: 400 })
   try {
-    return NextResponse.json({ data: await crearCita(access.lead, access.auth.userId, parsed.data) }, { status: 201 })
+    const res = await crearCita(access.lead, access.auth.userId, parsed.data)
+    return NextResponse.json({ data: res.cita, etapa: res.etapa, aviso: res.avisos.join(' ') || undefined }, { status: 201 })
   } catch (err) {
     return errorResponse(err)
   }

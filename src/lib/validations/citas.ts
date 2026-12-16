@@ -14,6 +14,8 @@ export const citaCreateSchema = z.object({
   notas: textoOpcional(2000),
   /** Al registrar una cita que ya pasó, se puede capturar directo como realizada, etc. */
   estatus: z.enum(CITA_ESTATUS_VALORES, { message: 'Estatus inválido' }).optional(),
+  /** Crear el evento en el Google Calendar del asesor (solo al agendar). */
+  recordatorio_google: z.boolean().optional(),
 })
 
 export const citaUpdateSchema = citaCreateSchema.partial()

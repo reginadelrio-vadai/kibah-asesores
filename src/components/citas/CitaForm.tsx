@@ -6,6 +6,7 @@ import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { fromInputs, toInputs } from '@/lib/utils/fechas'
 import { CITA_DURACION_DEFAULT_MIN, CITA_ESTATUS, CITA_ESTATUS_LABELS, CITA_ESTATUS_VALORES, CITA_MODALIDADES } from '@/lib/utils/constants'
 import type { LeadCita } from '@/types/citas'
+import { mensajeCita, type CitaAvisoTipo } from './citaColores'
 
 interface Props {
   leadId: string
@@ -13,7 +14,7 @@ interface Props {
   desarrollos: { id: number; nombre: string | null }[]
   /** Si viene, edita esta cita en lugar de crear una. */
   cita?: LeadCita
-  onSaved: (msg: string) => void
+  onSaved: (msg: string, tipo: CitaAvisoTipo) => void
   onError: (msg: string) => void
   onCancel: () => void
 }
@@ -37,6 +38,7 @@ export function CitaForm({ leadId, desarrollos, cita, onSaved, onError, onCancel
   const [lugar, setLugar] = useState(cita?.lugar ?? '')
   const [notas, setNotas] = useState(cita?.notas ?? '')
   const [estatus, setEstatus] = useState<string>(cita?.estatus ?? CITA_ESTATUS.AGENDADA)
+  const [google, setGoogle] = useState(true)
   const [saving, setSaving] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
@@ -51,11 +53,13 @@ export function CitaForm({ leadId, desarrollos, cita, onSaved, onError, onCancel
       lugar,
       notas,
       estatus,
+      ...(cita ? {} : { recordatorio_google: google }),
     }
     try {
-      if (cita) await apiFetch(`/api/citas/${cita.id}`, { method: 'PATCH', body: jsonBody(body) })
-      else await apiFetch(`/api/leads/${leadId}/citas`, { method: 'POST', body: jsonBody(body) })
-      onSaved(cita ? 'Cita actualizada' : 'Cita agendada')
+      const r = cita
+        ? await apiFetch<{ aviso?: string; etapa?: string }>(`/api/citas/${cita.id}`, { method: 'PATCH', body: jsonBody(body) })
+        : await apiFetch<{ aviso?: string; etapa?: string }>(`/api/leads/${leadId}/citas`, { method: 'POST', body: jsonBody(body) })
+      onSaved(...mensajeCita(cita ? 'Cita actualizada' : 'Cita agendada', r))
     } catch (err) {
       onError(err instanceof Error ? err.message : 'No se pudo guardar la cita')
     } finally {
@@ -100,6 +104,12 @@ export function CitaForm({ leadId, desarrollos, cita, onSaved, onError, onCancel
       <label className="block"><span className="kibah-label">Notas</span>
         <textarea className="kibah-input min-h-[60px] py-2" value={notas} maxLength={2000} onChange={(e) => setNotas(e.target.value)} />
       </label>
+      {!cita && estatus === CITA_ESTATUS.AGENDADA && (
+        <label className="flex items-center gap-2 text-sm text-text-secondary">
+          <input type="checkbox" checked={google} onChange={(e) => setGoogle(e.target.checked)} />
+          Recordatorio en el Google Calendar del asesor
+        </label>
+      )}
       {desarrollos.length === 0 && <p className="text-xs text-text-tertiary">Para elegir desarrollo, primero liga uno al lead en la pestaña Propiedades.</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="kibah-btn-secondary" onClick={onCancel} disabled={saving}>Cancelar</button>

@@ -25,10 +25,11 @@ export function CitasTab({ detalle, onChanged, toast }: FichaTabProps) {
     return () => { vivo = false }
   }, [leadId, version])
 
-  const listo = async (msg: string) => {
+  // onChanged recarga la ficha: el encabezado muestra la etapa nueva si la cita movió al lead.
+  const listo = async (msg: string, tipo: 'success' | 'warning' = 'success') => {
     setForm(null)
     setVersion((v) => v + 1)
-    await onChanged(msg)
+    await onChanged(msg, tipo)
   }
   const falla = (msg: string) => toast(msg, 'error')
   const desarrollos = detalle.desarrollos.map((d) => ({ id: d.desarrollo_id, nombre: d.nombre_kibah }))

@@ -192,6 +192,11 @@ export const CITA_ESTATUS_VALORES = [CITA_ESTATUS.AGENDADA, CITA_ESTATUS.REALIZA
 export const CITA_ESTATUS_LABELS: Record<string, string> = { agendada: 'Agendada', realizada: 'Realizada', no_asistio: 'No asistió', cancelada: 'Cancelada' }
 export const CITA_MODALIDADES = ['Desarrollo', 'Showroom', 'Oficina', 'Videollamada', 'Otro'] as const
 export const CITA_DURACION_DEFAULT_MIN = 60
+/** Etapas del lead a las que se mueve solo al agendar / realizar una cita (solo hacia adelante). */
+export const LEAD_ETAPA_CITA_AGENDADA = 'cita_agendada'
+export const LEAD_ETAPA_CITA_CONCRETADA = 'cita_concretada'
+/** Minutos antes de la cita para el aviso de Google Calendar. */
+export const CITA_RECORDATORIO_MIN = 60
 export const CITAS_PER_PAGE = 30
 /** Máximo de citas que se muestran en la ficha de un lead. */
 export const CITAS_POR_LEAD_MAX = 100

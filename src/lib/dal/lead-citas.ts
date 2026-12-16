@@ -131,3 +131,10 @@ export async function getCitasResumen(f: CitasFiltros): Promise<CitasResumen> {
       .sort((a, b) => b.total - a.total),
   }
 }
+
+/** Nombre del desarrollo (para el evento de Google Calendar). */
+export async function getNombreDesarrollo(id: number | null): Promise<string | null> {
+  if (!id) return null
+  const { data } = await createAdminClient().from('desarrollos_view').select('nombre_kibah').eq('id', id).maybeSingle()
+  return (data as { nombre_kibah: string | null } | null)?.nombre_kibah ?? null
+}
