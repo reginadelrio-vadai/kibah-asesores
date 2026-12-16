@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Building2, FileCheck, FileSignature, ListTodo, Loader2, MessageCircle, Phone } from 'lucide-react'
+import { Building2, Contact, FileCheck, FileSignature, ListTodo, Loader2, MessageCircle, Phone } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs, type TabItem } from '@/components/ui/Tabs'
 import { useLeadDetalle } from '@/hooks/useLeadDetalle'
@@ -14,10 +14,11 @@ import { TareasNotasTab } from './TareasNotasTab'
 import { WhatsappTab } from './WhatsappTab'
 import { ExpedienteTab } from './ExpedienteTab'
 import { CotizacionTab } from './CotizacionTab'
+import { WhaapyContactoTab } from '@/components/whaapy/WhaapyContactoTab'
 
-export type LeadTabId = 'propiedades' | 'tareas' | 'whatsapp' | 'expediente' | 'cotizacion'
+export type LeadTabId = 'propiedades' | 'tareas' | 'whatsapp' | 'datos' | 'expediente' | 'cotizacion'
 type TabId = LeadTabId
-const TAB_IDS: readonly string[] = ['propiedades', 'tareas', 'whatsapp', 'expediente', 'cotizacion']
+const TAB_IDS: readonly string[] = ['propiedades', 'tareas', 'whatsapp', 'datos', 'expediente', 'cotizacion']
 
 /** Valida el ?tab= de la URL. */
 export function parseLeadTab(v: string | null): LeadTabId | undefined {
@@ -47,6 +48,7 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
     { id: 'propiedades', label: 'Propiedades', icon: Building2, badge: detalle?.desarrollos.length || null },
     { id: 'tareas', label: 'Tareas y notas', icon: ListTodo, badge: pendientes || null },
     { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, badge: lead?.no_leido ? '•' : null },
+    { id: 'datos', label: 'Datos Whaapy', icon: Contact },
     { id: 'expediente', label: 'Expediente', icon: FileCheck, badge: detalle?.documentos.length || null },
     { id: 'cotizacion', label: 'Cotización', icon: FileSignature },
   ]
@@ -136,6 +138,7 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
             {tab === 'propiedades' && <PropiedadesTab detalle={detalle} onChanged={changed} toast={toast} />}
             {tab === 'tareas' && <TareasNotasTab detalle={detalle} onChanged={changed} toast={toast} />}
             {tab === 'whatsapp' && <WhatsappTab lead={detalle.lead} whaapy={catalogos.whaapy} onChanged={changed} toast={toast} />}
+            {tab === 'datos' && <WhaapyContactoTab apiUrl={`/api/leads/${leadId}/whaapy-contacto`} toast={toast} onChanged={() => void changed()} />}
             {tab === 'expediente' && <ExpedienteTab detalle={detalle} onChanged={changed} toast={toast} />}
             {tab === 'cotizacion' && <CotizacionTab detalle={detalle} onChanged={changed} toast={toast} />}
           </div>

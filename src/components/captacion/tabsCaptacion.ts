@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, FileCheck, FileSignature, Globe, MessageCircle, Settings2, UserRound } from 'lucide-react'
+import { Camera, ClipboardList, Contact, FileCheck, FileSignature, Globe, MessageCircle, Settings2, UserRound } from 'lucide-react'
 import type { TabItem } from '@/components/ui/Tabs'
 import { CAPTACION_TABS, type CaptacionTabId } from '@/lib/utils/constants-captacion'
 
@@ -11,6 +11,7 @@ const ICONOS: Record<CaptacionTabId, TabItem<CaptacionTabId>['icon']> = {
   ficha: ClipboardList,
   publicacion: Globe,
   whatsapp: MessageCircle,
+  whaapy: Contact,
 }
 
 export const TAB_INICIAL: CaptacionTabId = 'info'

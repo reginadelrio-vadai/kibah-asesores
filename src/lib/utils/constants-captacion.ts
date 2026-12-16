@@ -1,7 +1,7 @@
 // Pestañas del modal de Captación (manual de corretaje).
 import { CAPTACION_ETAPAS } from './constants-crm'
 
-export type CaptacionTabId = 'info' | 'servicios' | 'documentos' | 'contrato' | 'grabacion' | 'ficha' | 'publicacion' | 'whatsapp'
+export type CaptacionTabId = 'info' | 'servicios' | 'documentos' | 'contrato' | 'grabacion' | 'ficha' | 'publicacion' | 'whatsapp' | 'whaapy'
 
 /**
  * Pestañas del modal de captación (se abre con "Nueva captación" o al dar click en una).
@@ -16,6 +16,7 @@ export const CAPTACION_TABS: { id: CaptacionTabId; label: string }[] = [
   { id: 'ficha', label: '8 Ficha comercial' },
   { id: 'publicacion', label: '9-10 Alta y publicación' },
   { id: 'whatsapp', label: '11 WhatsApp' },
+  { id: 'whaapy', label: 'Datos Whaapy' },
 ]
 
 export const CAPTACION_ESTATUS_LABELS: Record<string, string> = {

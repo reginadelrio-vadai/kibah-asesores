@@ -5,6 +5,7 @@ import { Loader2, Phone } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { WhatsappTab } from '@/components/leads/ficha/WhatsappTab'
+import { WhaapyContactoTab } from '@/components/whaapy/WhaapyContactoTab'
 import { useCaptacionDetalle } from '@/hooks/useCaptacionDetalle'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
 import { formatHace } from '@/lib/utils/fechas'
@@ -111,6 +112,7 @@ export function CaptacionModal({ captacionId, catalogos, onClose, onChanged, toa
             {tabActual === 'whatsapp' && (
               <WhatsappTab lead={{ id: c.id }} apiUrl={`/api/captaciones/${c.id}/whatsapp`} whaapy={catalogos.whaapy} onChanged={changed} toast={toast} />
             )}
+            {tabActual === 'whaapy' && <WhaapyContactoTab apiUrl={`/api/captaciones/${c.id}/whaapy-contacto`} toast={toast} onChanged={() => void changed()} />}
           </div>
         </>
       )}
