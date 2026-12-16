@@ -4,6 +4,7 @@ import { getContacto, nombreUsuarioWhaapy, searchContactosCaptacion, tieneTagCap
 import type { WhaapyContact } from '@/lib/whaapy/client'
 import { CAPTACION_ESTATUS, CAPTACION_ETAPA, CAPTACION_SIN_NOMBRE, CAPTACION_ORIGENES, CAPTACION_TAG } from '@/lib/utils/constants'
 import { CAPTACION_SYNC_MAX_PAGES } from '@/lib/utils/constants-captacion'
+import { enviarPendientes } from '@/lib/services/captacion-whaapy'
 
 const ORIGEN_WHAAPY = 'Whaapy'
 const ultimos10 = (tel: string | null | undefined) => (tel ?? '').replace(/\D/g, '').slice(-10)
@@ -42,12 +43,15 @@ function actividad(
 export interface CaptacionSyncResultado {
   creadas: number
   ligadas: number
+  /** Captaciones del CRM (web) que se crearon en Whaapy en esta corrida. */
+  enviadas: number
   nextCursor: string | null
 }
 
 /**
  * Trae de Whaapy los contactos con el tag de captación: crea las captaciones nuevas
- * y liga por teléfono las que se dieron de alta a mano.
+ * y liga por teléfono las que se dieron de alta a mano. En la última tanda, manda a Whaapy
+ * las captaciones con teléfono que aún no están allá (respaldo del webhook de la BD).
  */
 export async function sincronizarCaptaciones(cursor: string | null): Promise<CaptacionSyncResultado> {
   const sinWhaapy = await dal.getCaptacionesSinWhaapy()
@@ -84,7 +88,8 @@ export async function sincronizarCaptaciones(cursor: string | null): Promise<Cap
     next = res.pagination.has_more ? res.pagination.next_cursor : null
     if (!next) break
   }
-  return { creadas, ligadas, nextCursor: next }
+  const enviadas = next ? 0 : await enviarPendientes()
+  return { creadas, ligadas, enviadas, nextCursor: next }
 }
 
 export interface CambioContacto {

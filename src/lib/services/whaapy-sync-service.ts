@@ -1,7 +1,8 @@
 import * as leadsDal from '@/lib/dal/leads'
 import { getEtapaByWhaapyId, getEtapas, syncEtapasDesdeWhaapy } from '@/lib/dal/lead-etapas'
 import { listContacts, listStages, type WhaapyContact } from '@/lib/whaapy/client'
-import { getContacto, tieneTagCaptacion } from '@/lib/whaapy/captacion'
+import { esEtapaCaptacion, getContacto, tieneTagCaptacion } from '@/lib/whaapy/captacion'
+import { esContactoDeCaptacion } from '@/lib/services/captacion-whaapy'
 import { procesarContactoCaptacion } from '@/lib/services/captacion-sync'
 import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
 import { aplicarAgentesContactos, aplicarAsignacion } from '@/lib/services/whaapy-asignacion-service'
@@ -25,8 +26,9 @@ export function origenDesdeTags(tags: unknown): string | null {
   return limpios.length ? Array.from(new Set(limpios)).join(', ').slice(0, CAMPANA_MAX) : null
 }
 
+/** Etapas de Leads = embudo de Whaapy sin la etapa "Captación" (esa es de propietarios). */
 export async function sincronizarEtapas() {
-  const stages = await listStages()
+  const stages = (await listStages()).filter((s) => !esEtapaCaptacion(s.name))
   return syncEtapasDesdeWhaapy(stages.map((s) => ({ id: s.id, name: s.name, position: s.position, color: s.color })))
 }
 
@@ -56,7 +58,8 @@ interface PaginaResultado {
 /** Crea, liga o actualiza los leads de una página de contactos de Whaapy y les pasa sus datos. */
 async function procesarPagina(contacts: WhaapyContact[], ctx: PaginaCtx): Promise<PaginaResultado> {
   const r: PaginaResultado = { creados: 0, actualizados: 0, ligados: 0, notas: 0 }
-  const enEmbudo = contacts.filter((c) => c.funnel_stage?.id)
+  // Leads = contactos en el embudo SIN el tag de captación ni en la etapa "Captación" (propietarios).
+  const enEmbudo = contacts.filter((c) => c.funnel_stage?.id && !tieneTagCaptacion(c) && !esEtapaCaptacion(c.funnel_stage.name))
   const existentes = await leadsDal.getLeadsByWhaapyIds(enEmbudo.map((c) => c.id))
   const porContacto = new Map(existentes.map((l) => [l.whaapy_contact_id as string, l]))
 
@@ -187,7 +190,9 @@ export async function etapaLocal(whaapyStageId: string | null): Promise<string |
     await sincronizarEtapas()
     etapa = await getEtapaByWhaapyId(whaapyStageId)
   }
-  return etapa?.id ?? null
+  // La etapa "Captación" de Whaapy no es de Leads (aunque haya quedado guardada de un sync anterior).
+  if (!etapa || esEtapaCaptacion(etapa.nombre)) return null
+  return etapa.id
 }
 
 async function buscarLead(contactId: string | null, telefono: string | null) {
@@ -223,6 +228,7 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
         return 'etapa actualizada'
       }
       if (!contactId) return 'sin contacto'
+      if (await esContactoDeCaptacion(contactId, telefono, undefined, true)) return 'contacto de captación (no es lead)'
       await leadsDal.createLead(leadDesdeContacto({ id: contactId, name: null, phone_number: telefono, email: null, created_at: now }, etapaId))
       return 'lead creado'
     }
@@ -230,6 +236,7 @@ export async function procesarEvento(body: WebhookEnvelope): Promise<string> {
       if (!contactId) return 'sin contacto'
       const lead = await buscarLead(contactId, telefono)
       if (lead) return 'ya existe'
+      if (await esContactoDeCaptacion(contactId, telefono, d.tags)) return 'contacto de captación (no es lead)'
       await leadsDal.createLead(
         leadDesdeContacto({ id: contactId, name: str(d.name), phone_number: telefono, email: str(d.email), tags: d.tags, created_at: new Date().toISOString() }, LEAD_ETAPA_NUEVO)
       )

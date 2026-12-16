@@ -1,6 +1,6 @@
-import { CAPTACION_TAG } from '@/lib/utils/constants'
+import { CAPTACION_ETAPA_WHAAPY, CAPTACION_TAG } from '@/lib/utils/constants'
 import { CAPTACION_SYNC_PAGE } from '@/lib/utils/constants-captacion'
-import { whaapyFetch, type WhaapyContact } from './client'
+import { WhaapyError, findContactByPhone, listStages, normalizarTelefono, whaapyFetch, type WhaapyContact } from './client'
 
 interface ContactsPage {
   contacts: WhaapyContact[]
@@ -29,8 +29,52 @@ export async function getContacto(id: string): Promise<WhaapyContact | null> {
   return { ...c, tags: Array.isArray(c.tags) ? c.tags : [] } as WhaapyContact
 }
 
-export function tieneTagCaptacion(c: Pick<WhaapyContact, 'tags'>): boolean {
-  return (c.tags ?? []).some((t) => typeof t === 'string' && t.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === CAPTACION_TAG)
+const normalizar = (s: string) => s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+export function tieneTagCaptacion(c: { tags?: unknown }): boolean {
+  return Array.isArray(c.tags) && c.tags.some((t) => typeof t === 'string' && normalizar(t) === CAPTACION_TAG)
+}
+
+/** La etapa "Captación" del embudo de Whaapy (propietarios, no compradores). */
+export function esEtapaCaptacion(nombre: string | null | undefined): boolean {
+  return !!nombre && normalizar(nombre) === CAPTACION_ETAPA_WHAAPY
+}
+
+/** Id de la etapa "Captación" del embudo de Whaapy; null si no existe. */
+export async function etapaCaptacionId(): Promise<string | null> {
+  return (await listStages()).find((s) => esEtapaCaptacion(s.name))?.id ?? null
+}
+
+export interface ContactoCaptacion {
+  telefono: string
+  nombre: string | null
+  email: string | null
+  stageId: string | null
+  agenteId: string | null
+}
+
+/**
+ * Crea el contacto del propietario con el tag de captación y en la etapa "Captación".
+ * Si el teléfono ya existe en Whaapy (409), le agrega el tag y lo mueve a esa etapa sin quitarle sus otros tags.
+ */
+export async function crearContactoCaptacion(c: ContactoCaptacion): Promise<string> {
+  const body: Record<string, unknown> = { phone_number: normalizarTelefono(c.telefono), tags: [CAPTACION_TAG], source: 'api' }
+  if (c.nombre) body.name = c.nombre
+  if (c.email) body.email = c.email
+  if (c.stageId) body.funnel_stage_id = c.stageId
+  if (c.agenteId) body.assigned_agent_id = c.agenteId
+  try {
+    const res = await whaapyFetch<{ contact?: Partial<WhaapyContact> }>('/contacts/v1', { method: 'POST', body: JSON.stringify(body) })
+    if (typeof res.contact?.id === 'string') return res.contact.id
+  } catch (err) {
+    if (!(err instanceof WhaapyError) || !/409|duplica|existe/i.test(err.message)) throw err
+  }
+  const existente = await findContactByPhone(c.telefono)
+  if (!existente) throw new WhaapyError('Whaapy no regresó el contacto creado.')
+  const patch: Record<string, unknown> = { add_tags: [CAPTACION_TAG] }
+  if (c.stageId) patch.funnel_stage_id = c.stageId
+  await whaapyFetch(`/contacts/v1/${encodeURIComponent(existente.id)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+  return existente.id
 }
 
 interface WhaapyAgente { id: string; name: string | null; email: string | null }

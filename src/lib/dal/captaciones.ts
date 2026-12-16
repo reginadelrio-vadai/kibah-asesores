@@ -178,6 +178,21 @@ export async function getCaptacionesSinWhaapy(limit = 5000): Promise<Pick<Captac
   return (data ?? []) as Pick<Captacion, 'id' | 'telefono'>[]
 }
 
+/** Captaciones con teléfono que aún no están en Whaapy (las más nuevas primero), para crearlas allá. */
+export async function getCaptacionesParaWhaapy(limit: number): Promise<Pick<Captacion, 'id' | 'propietario' | 'telefono' | 'email' | 'asesor_id' | 'whaapy_contact_id'>[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('id, propietario, telefono, email, asesor_id, whaapy_contact_id')
+    .is('whaapy_contact_id', null)
+    .not('telefono', 'is', null)
+    .neq('telefono', '')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as Pick<Captacion, 'id' | 'propietario' | 'telefono' | 'email' | 'asesor_id' | 'whaapy_contact_id'>[]
+}
+
 /** Ids de las captaciones de un asesor (para limitar su historial de actividad). */
 export async function getCaptacionIdsDeAsesor(asesorId: string): Promise<string[]> {
   const supabase = createAdminClient()

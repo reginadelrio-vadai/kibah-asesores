@@ -6,24 +6,25 @@ import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { CAPTACION_TAG } from '@/lib/utils/constants'
 import type { ToastFn } from './types'
 
-interface SyncData { creadas: number; ligadas: number; nextCursor: string | null }
+interface SyncData { creadas: number; ligadas: number; enviadas: number; nextCursor: string | null }
 
-/** Director/Gerencia: trae de Whaapy los contactos con el tag de captación (en tandas). */
+/** Director/Gerencia: trae de Whaapy los contactos con el tag de captación (en tandas) y manda allá las que faltan. */
 export function CaptacionSyncButton({ onDone, toast }: { onDone: () => void; toast: ToastFn }) {
   const [busy, setBusy] = useState(false)
 
   const sync = async () => {
     setBusy(true)
-    const tot = { creadas: 0, ligadas: 0 }
+    const tot = { creadas: 0, ligadas: 0, enviadas: 0 }
     try {
       let cursor: string | null = null
       do {
         const r: { data: SyncData } = await apiFetch<{ data: SyncData }>('/api/captaciones/sync', { method: 'POST', body: jsonBody({ cursor }) })
         tot.creadas += r.data.creadas
         tot.ligadas += r.data.ligadas
+        tot.enviadas += r.data.enviadas ?? 0
         cursor = r.data.nextCursor
       } while (cursor)
-      toast(`Whaapy: ${tot.creadas} captaciones nuevas, ${tot.ligadas} ligadas por teléfono`)
+      toast(`Whaapy: ${tot.creadas} captaciones nuevas, ${tot.ligadas} ligadas por teléfono, ${tot.enviadas} creadas en Whaapy`)
       onDone()
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo sincronizar', 'error')

@@ -76,6 +76,10 @@ export const REPARTO_PER_PAGE = 30
 // ── Captación ───────────────────────────────────────────────────
 /** Tag de Whaapy que marca a un contacto como propietario a captar. */
 export const CAPTACION_TAG = 'captacion'
+/** Etapa del embudo de Whaapy para propietarios (nombre normalizado, sin acentos). No es etapa de Leads. */
+export const CAPTACION_ETAPA_WHAAPY = 'captacion'
+/** Captaciones sin contacto de Whaapy que se mandan por cada corrida de "Sincronizar desde Whaapy". */
+export const CAPTACION_ENVIO_MAX = 20
 /** Nombre mientras no se captura el del propietario (nada en Captación es obligatorio). */
 export const CAPTACION_SIN_NOMBRE = 'Sin nombre'
 export const CAPTACION_PER_PAGE = 30

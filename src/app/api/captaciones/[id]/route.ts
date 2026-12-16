@@ -4,6 +4,7 @@ import { requireCaptacionAccess, isCaptacionAccessError } from '@/lib/services/c
 import { captacionUpdateSchema } from '@/lib/validations/captacion'
 import * as dal from '@/lib/dal/captaciones'
 import { deleteDocumentoCaptacion, getDocumentosByCaptacion } from '@/lib/dal/captacion-documentos'
+import { enviarCaptacionAWhaapy } from '@/lib/services/captacion-whaapy'
 import { CAPTACION_ESTATUS } from '@/lib/utils/constants'
 import type { Captacion } from '@/types/captacion'
 
@@ -48,7 +49,13 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
   try {
     if (Object.keys(patch).length > 0) await dal.updateCaptacion(id, patch)
-    return NextResponse.json({ data: await dal.getCaptacionById(id) })
+    // Captación del CRM que acaba de recibir teléfono: se crea en Whaapy (tag + etapa "Captación").
+    let aviso: string | undefined
+    if (patch.telefono && patch.telefono !== access.captacion.telefono && !access.captacion.whaapy_contact_id) {
+      const actual = await dal.getCaptacionById(id)
+      if (actual) aviso = (await enviarCaptacionAWhaapy(actual)).aviso
+    }
+    return NextResponse.json({ data: await dal.getCaptacionById(id), ...(aviso ? { aviso } : {}) })
   } catch (err) {
     return errorResponse(err)
   }
