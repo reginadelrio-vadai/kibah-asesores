@@ -33,7 +33,8 @@ interface StageInput { id: string; name: string; position: number; color: string
 
 /**
  * Deja las etapas iguales a las del embudo de Whaapy: liga por whaapy_stage_id o por nombre,
- * actualiza nombre/color/orden y crea las que falten. Las etapas locales que ya no existen
+ * actualiza nombre/color y crea las que falten. El orden visual es del CRM (sql/020): solo se toma
+ * de Whaapy al crear una etapa nueva. Las etapas locales que ya no existen
  * en Whaapy no se borran (pueden tener leads); solo se marcan inactivas si estaban ligadas.
  */
 export async function syncEtapasDesdeWhaapy(stages: StageInput[]): Promise<{ creadas: number; actualizadas: number }> {
@@ -53,7 +54,6 @@ export async function syncEtapasDesdeWhaapy(stages: StageInput[]): Promise<{ cre
 
     const cambios = {
       nombre: s.name,
-      orden: s.position,
       whaapy_stage_id: s.id,
       activa: true,
       updated_at: new Date().toISOString(),
@@ -68,7 +68,7 @@ export async function syncEtapasDesdeWhaapy(stages: StageInput[]): Promise<{ cre
     } else {
       let id = slug(s.name)
       if (locales.some((e) => e.id === id)) id = `${id}_${s.id.slice(0, 6)}`
-      const { error: insErr } = await supabase.from(TABLE).insert({ id, ...cambios })
+      const { error: insErr } = await supabase.from(TABLE).insert({ id, ...cambios, orden: s.position })
       if (insErr) throw new Error(insErr.message)
       ligadas.add(id)
       creadas++

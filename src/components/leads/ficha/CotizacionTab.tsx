@@ -10,7 +10,13 @@ import type { CartaPropuestaData } from '@/components/carta-propuesta/generateCa
 import type { Property } from '@/types'
 import type { FichaTabProps } from './types'
 
-const n = (s: string) => (isNaN(Number(s)) ? 0 : Number(s))
+/** Acepta "1,500,000" o "$1500000". */
+const n = (s: string) => {
+  const v = Number(s.replace(/[$,\s]/g, ''))
+  return isNaN(v) ? 0 : v
+}
+const centavos = (v: number) => Math.round(v * 100) / 100
+const pct2 = (v: number) => Math.round(v * 100) / 100
 
 /** Carta propuesta para una unidad de los desarrollos ligados; se guarda en el expediente. */
 export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
@@ -18,7 +24,7 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
   const [desarrolloId, setDesarrolloId] = useState<number | null>(desarrollos[0]?.desarrollo_id ?? null)
   const [unidades, setUnidades] = useState<Property[]>([])
   const [unidadId, setUnidadId] = useState<number | null>(null)
-  const [f, setF] = useState({ director: '', apartado: '50000', pctEnganche: '30', pctPago: '0', mensualidades: '0' })
+  const [f, setF] = useState({ director: '', monto: '', apartado: '50000', enganche: '0', pctPago: '0', mensualidades: '0' })
   const [generando, setGenerando] = useState(false)
 
   useEffect(() => {
@@ -31,19 +37,29 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
   }, [desarrolloId, toast])
 
   const unidad = unidades.find((u) => u.id === unidadId) ?? null
-  const valor = unidad ? Number(unidad.precio_unidad) || 0 : 0
+  const valor = n(f.monto)
 
+  /**
+   * % enganche = enganche / monto. Total en mensualidades = monto × % de pagos; mensualidad = ese total / meses.
+   * A la escritura = monto − total en mensualidades − enganche − apartado, así la suma siempre da el monto.
+   */
   const calc = useMemo(() => {
-    const enganche = (valor * n(f.pctEnganche)) / 100
-    const enMensualidades = (valor * n(f.pctPago)) / 100
-    const monto = n(f.mensualidades) > 0 ? enMensualidades / n(f.mensualidades) : 0
-    return { enganche, monto, escritura: Math.max(0, valor - enganche - enMensualidades) }
+    const apartado = n(f.apartado)
+    const enganche = n(f.enganche)
+    const meses = Math.floor(n(f.mensualidades))
+    const pctEnganche = valor > 0 ? pct2((enganche / valor) * 100) : 0
+    const totalMensualidades = centavos((valor * n(f.pctPago)) / 100)
+    const mensualidad = meses > 0 ? centavos(totalMensualidades / meses) : 0
+    const escritura = centavos(valor - totalMensualidades - enganche - apartado)
+    const suma = centavos(apartado + enganche + totalMensualidades + escritura)
+    return { apartado, enganche, meses, pctEnganche, totalMensualidades, mensualidad, escritura, suma }
   }, [valor, f])
+  const invalido = valor <= 0 || calc.escritura < 0 || (n(f.pctPago) > 0 && calc.meses <= 0)
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }))
 
   const generar = async () => {
-    if (!unidad || !f.director) return
+    if (!unidad || !f.director || invalido) return
     setGenerando(true)
     try {
       const data: CartaPropuestaData = {
@@ -55,12 +71,12 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
         colonia: unidad.colonia ?? '',
         unidad: unidad.unidad ?? '',
         valor_departamento: valor,
-        cantidad_apartado: n(f.apartado),
+        cantidad_apartado: calc.apartado,
         enganche: calc.enganche,
-        pct_enganche: n(f.pctEnganche),
+        pct_enganche: calc.pctEnganche,
         pct_pago: n(f.pctPago),
-        mensualidades: n(f.mensualidades),
-        monto_mensualidades: calc.monto,
+        mensualidades: calc.meses,
+        monto_mensualidades: calc.mensualidad,
         pago_escritura: calc.escritura,
       }
       const { generateCartaPdf } = await import('@/components/carta-propuesta/generateCartaPdf')
@@ -96,7 +112,17 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
           </div>
           <div>
             <label className="kibah-label">Unidad disponible</label>
-            <select className="kibah-input" value={unidadId ?? ''} onChange={(e) => setUnidadId(e.target.value ? Number(e.target.value) : null)}>
+            <select
+              className="kibah-input"
+              value={unidadId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value ? Number(e.target.value) : null
+                setUnidadId(id)
+                // El monto arranca con el precio de la unidad y se puede editar.
+                const precio = Number(unidades.find((u) => u.id === id)?.precio_unidad) || 0
+                setF((p) => ({ ...p, monto: precio ? String(precio) : '' }))
+              }}
+            >
               <option value="">Elige una unidad</option>
               {unidades.map((u) => <option key={u.id} value={u.id}>{u.unidad} · {formatMXN(Number(u.precio_unidad) || null)}</option>)}
             </select>
@@ -109,12 +135,20 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
             </select>
           </div>
           <div>
-            <label className="kibah-label">Apartado (MXN)</label>
-            <input className="kibah-input" inputMode="numeric" value={f.apartado} onChange={set('apartado')} />
+            <label className="kibah-label">Monto del departamento (MXN)</label>
+            <input className="kibah-input" inputMode="decimal" value={f.monto} onChange={set('monto')} placeholder="Elige una unidad o escríbelo" />
           </div>
           <div>
-            <label className="kibah-label">% de enganche</label>
-            <input className="kibah-input" inputMode="decimal" value={f.pctEnganche} onChange={set('pctEnganche')} />
+            <label className="kibah-label">Apartado (MXN)</label>
+            <input className="kibah-input" inputMode="decimal" value={f.apartado} onChange={set('apartado')} />
+          </div>
+          <div>
+            <label className="kibah-label">Enganche (MXN)</label>
+            <input className="kibah-input" inputMode="decimal" value={f.enganche} onChange={set('enganche')} />
+          </div>
+          <div>
+            <label className="kibah-label">% de enganche (automático)</label>
+            <input className="kibah-input opacity-70" value={`${calc.pctEnganche}%`} readOnly tabIndex={-1} title="Enganche ÷ monto del departamento" />
           </div>
           <div>
             <label className="kibah-label">% en mensualidades</label>
@@ -133,11 +167,15 @@ export function CotizacionTab({ detalle, onChanged, toast }: FichaTabProps) {
         <dl className="space-y-1.5 text-text-secondary">
           <div className="flex justify-between"><dt>Valor</dt><dd className="font-semibold text-text-primary">{formatMXN(valor || null)}</dd></div>
           <div className="flex justify-between"><dt>Apartado</dt><dd>{formatMXN(n(f.apartado))}</dd></div>
-          <div className="flex justify-between"><dt>Enganche ({f.pctEnganche}%)</dt><dd>{formatMXN(calc.enganche)}</dd></div>
-          <div className="flex justify-between"><dt>{f.mensualidades || 0} mensualidades</dt><dd>{formatMXN(calc.monto)}</dd></div>
-          <div className="flex justify-between"><dt>A la escritura</dt><dd>{formatMXN(calc.escritura)}</dd></div>
+          <div className="flex justify-between"><dt>Enganche ({calc.pctEnganche}%)</dt><dd>{formatMXN(calc.enganche)}</dd></div>
+          <div className="flex justify-between"><dt>Total en mensualidades ({n(f.pctPago)}%)</dt><dd>{formatMXN(calc.totalMensualidades)}</dd></div>
+          <div className="flex justify-between"><dt>{calc.meses} mensualidades de</dt><dd>{formatMXN(calc.mensualidad)}</dd></div>
+          <div className="flex justify-between"><dt>A la escritura</dt><dd className={calc.escritura < 0 ? 'font-semibold text-red-500' : ''}>{formatMXN(calc.escritura)}</dd></div>
+          <div className="flex justify-between border-t border-border-primary pt-1.5"><dt>Suma</dt><dd className="font-semibold text-text-primary">{formatMXN(calc.suma)}</dd></div>
         </dl>
-        <button className="kibah-btn-primary mt-4 w-full" disabled={!unidad || !f.director || generando} onClick={generar}>
+        {valor > 0 && calc.escritura < 0 && <p className="mt-2 text-xs text-red-500">Apartado + enganche + mensualidades rebasan el monto: ajusta los valores.</p>}
+        {n(f.pctPago) > 0 && calc.meses <= 0 && <p className="mt-2 text-xs text-red-500">Pon el número de mensualidades.</p>}
+        <button className="kibah-btn-primary mt-4 w-full" disabled={!unidad || !f.director || invalido || generando} onClick={generar}>
           {generando ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Download className="h-4 w-4" strokeWidth={1.5} />}
           Generar carta propuesta
         </button>
