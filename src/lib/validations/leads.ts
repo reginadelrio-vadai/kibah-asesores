@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EXPEDIENTE_CATEGORIAS, EXPEDIENTE_MAX_BYTES, TAREA_TIPOS, TAREA_ORIGEN, LEAD_FILTROS } from '@/lib/utils/constants'
+import { EXPEDIENTE_CATEGORIAS, EXPEDIENTE_MAX_BYTES, TAREA_TIPOS, TAREA_ORIGEN, LEAD_ESTADOS, LEAD_FILTROS } from '@/lib/utils/constants'
 
 const textoOpcional = (max: number) =>
   z.string().trim().max(max).transform((v) => v || null).nullable().optional()
@@ -56,7 +56,11 @@ export const leadsQuerySchema = z.object({
     .optional()
     .transform((v) => (v ? v.split(',').filter(Boolean) : []))
     .pipe(z.array(z.enum(chipValues))),
+  estado: z.enum([LEAD_ESTADOS.ACTIVOS, LEAD_ESTADOS.TODOS, LEAD_ESTADOS.ABANDONADOS]).default(LEAD_ESTADOS.ACTIVOS),
 })
+
+/** Abandonar (true) o reactivar (false) un lead. */
+export const leadAbandonoSchema = z.object({ abandonado: z.boolean() })
 
 export const tareaCreateSchema = z.object({
   lead_id: uuid.nullable().optional(),

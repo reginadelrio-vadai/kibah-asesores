@@ -8,10 +8,10 @@ import {
   LEADS_NUEVOS_DIAS,
   LEADS_PER_COLUMN,
   LEADS_PER_PAGE,
-  RPC_PIPELINE_RESUMEN,
 } from '@/lib/utils/constants'
 import { getEtapas } from '@/lib/dal/lead-etapas'
-import type { KanbanColumna, Lead, LeadEtapa, LeadListItem } from '@/types/leads'
+import { filtrarEstado, getPipelineResumen } from '@/lib/dal/lead-pipeline'
+import type { KanbanColumna, Lead, LeadEstado, LeadEtapa, LeadListItem } from '@/types/leads'
 
 const VIEW = CRM_TABLES.LEADS_VIEW
 const TABLE = CRM_TABLES.LEADS
@@ -33,6 +33,8 @@ export interface LeadFiltros {
   mensajeDesde?: string
   mensajeHasta?: string
   chips?: string[]
+  /** Activos (default, sin abandonados), todos o solo abandonados. */
+  estado?: LeadEstado
 }
 
 /** Etapas que generan aviso de "sin tocar" (las cerradas no). */
@@ -47,6 +49,7 @@ function baseQuery(f: LeadFiltros, etapas: LeadEtapa[]) {
   if (f.soloAsesorId) q = q.eq('asesor_id', f.soloAsesorId)
   else if (f.asesorId) q = q.eq('asesor_id', f.asesorId)
   if (f.etapaId) q = q.eq('etapa_id', f.etapaId)
+  q = filtrarEstado(q, f.estado)
   const rangos = [
     ['created_at', f.creadoDesde, f.creadoHasta],
     ['ultima_actividad_at', f.actividadDesde, f.actividadHasta],
@@ -108,24 +111,6 @@ export async function getLeadsPage(
   }
 }
 
-export interface PipelineResumen {
-  etapa_id: string
-  leads: number
-  valor: number
-}
-
-/** Leads y valor por etapa (valor del cliente o, si no hay, su presupuesto). asesorId null = todos. */
-export async function getPipelineResumen(asesorId: string | null): Promise<PipelineResumen[]> {
-  const supabase = createAdminClient()
-  const { data, error } = await supabase.rpc(RPC_PIPELINE_RESUMEN, { p_asesor: asesorId })
-  if (error) throw new Error(error.message)
-  return ((data ?? []) as { etapa_id: string; leads: number | string; valor: number | string }[]).map((r) => ({
-    etapa_id: r.etapa_id,
-    leads: Number(r.leads) || 0,
-    valor: Number(r.valor) || 0,
-  }))
-}
-
 /** Kanban: primera página de cada etapa con su total y valor. */
 export async function getKanban(f: LeadFiltros): Promise<KanbanColumna[]> {
   const etapas = await getEtapas()
@@ -133,7 +118,7 @@ export async function getKanban(f: LeadFiltros): Promise<KanbanColumna[]> {
   const conFechas = !!(f.creadoDesde || f.creadoHasta || f.actividadDesde || f.actividadHasta || f.mensajeDesde || f.mensajeHasta)
   const sinFiltros = !f.q && !conFechas && (f.chips ?? []).length === 0
   const resumen = new Map(
-    (await getPipelineResumen(f.soloAsesorId ?? f.asesorId ?? null)).map((r) => [r.etapa_id, r.valor])
+    (await getPipelineResumen(f.soloAsesorId ?? f.asesorId ?? null, f.estado)).map((r) => [r.etapa_id, r.valor])
   )
   return Promise.all(
     visibles.map(async (etapa) => {
@@ -237,7 +222,8 @@ export async function getLeadsParaSugerencias(asesorId: string | null, etapaIds:
     .order('ultima_actividad_at', { ascending: true })
     .limit(limit)
   if (asesorId) q = q.eq('asesor_id', asesorId)
-  const { data, error } = await q
+  // Los abandonados no generan sugerencias de seguimiento.
+  const { data, error } = await filtrarEstado(q)
   if (error) throw new Error(error.message)
   return (data ?? []) as LeadListItem[]
 }

@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Building2, CalendarCheck, Contact, FileCheck, FileSignature, ListTodo, Loader2, MessageCircle, Phone } from 'lucide-react'
+import { Archive, ArchiveRestore, Building2, CalendarCheck, Contact, FileCheck, FileSignature, ListTodo, Loader2, MessageCircle, Phone } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs, type TabItem } from '@/components/ui/Tabs'
 import { useLeadDetalle } from '@/hooks/useLeadDetalle'
 import { useLeadWhaapyRefresh } from '@/hooks/useLeadWhaapyRefresh'
 import { apiFetch, jsonBody } from '@/lib/utils/api-client'
 import { formatHace } from '@/lib/utils/fechas'
+import { estaAbandonado } from '@/lib/utils/abandono'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
 import { PropiedadesTab } from './PropiedadesTab'
 import { TareasNotasTab } from './TareasNotasTab'
@@ -55,10 +56,12 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
     { id: 'cotizacion', label: 'Cotización', icon: FileSignature },
   ]
 
-  const actualizar = async (body: Record<string, unknown>, ok: string) => {
+  const abandonado = estaAbandonado(lead?.campana ?? null)
+
+  const actualizar = async (body: Record<string, unknown>, ok: string, ruta = '', method = 'PATCH') => {
     setSaving(true)
     try {
-      const r = await apiFetch<{ aviso?: string }>(`/api/leads/${leadId}`, { method: 'PATCH', body: jsonBody(body) })
+      const r = await apiFetch<{ aviso?: string }>(`/api/leads/${leadId}${ruta}`, { method, body: jsonBody(body) })
       await reload()
       onChanged()
       toast(r.aviso ?? ok, r.aviso ? 'warning' : 'success')
@@ -111,6 +114,21 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
           {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </select>
       )}
+      <button
+        type="button"
+        className="kibah-btn-secondary !h-9"
+        disabled={saving}
+        onClick={() => actualizar(
+          { abandonado: !abandonado },
+          abandonado ? 'Lead reactivado' : 'Lead enviado a abandonados',
+          '/abandono',
+          'POST'
+        )}
+        title={abandonado ? 'Quitar el tag de abandonado' : 'Poner el tag de abandonado (se oculta del pipeline)'}
+      >
+        {abandonado ? <ArchiveRestore className="h-4 w-4" strokeWidth={1.5} /> : <Archive className="h-4 w-4" strokeWidth={1.5} />}
+        {abandonado ? 'Reactivar' : 'Abandonar'}
+      </button>
     </div>
   )
 
@@ -124,7 +142,9 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
           {lead.telefono && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" strokeWidth={1.5} />{lead.telefono}</span>}
           {lead.email && <span>{lead.email}</span>}
           <span>Última actividad {formatHace(lead.ultima_actividad_at)}</span>
-          {(lead.campana || lead.origen) && <span>Origen: {lead.campana ?? lead.origen}</span>}
+          {(lead.campana || lead.origen) && (
+            <span className="max-w-md truncate" title={lead.campana ?? lead.origen ?? ''}>Origen: {lead.campana ?? lead.origen}</span>
+          )}
         </span>
       )}
       headerExtra={headerExtra}

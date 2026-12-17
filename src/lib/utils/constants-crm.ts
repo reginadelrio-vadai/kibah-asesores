@@ -175,3 +175,16 @@ export const MARKETING_PERIODOS = { '7d': 'last_7d', '30d': 'last_30d', '90d': '
 export const MARKETING_ANALISIS_MODEL = 'claude-opus-5-5'
 /** Etapas que cuentan como "cita" para el embudo de marketing. */
 export const MARKETING_ETAPAS_CITA = ['cita_agendada', 'cita_concretada', 'seg_cierre', 'apartado', 'firma'] as const
+
+// ── Leads abandonados ───────────────────────────────────────────
+/** Tag de Whaapy que se agrega al abandonar un lead (los tags se guardan en `campana`). */
+export const LEAD_TAG_ABANDONADO = 'abandoned'
+/** Cubre las variantes del tag que hay en Whaapy: abandoned, abandonado, abandon, abandonar, abandone. */
+export const LEAD_ABANDONO_PATRON = 'abandon'
+/** Filtro de estado del pipeline. Por defecto se ocultan los abandonados. */
+export const LEAD_ESTADOS = { ACTIVOS: 'activos', TODOS: 'todos', ABANDONADOS: 'abandonados' } as const
+export const LEAD_ESTADO_LABELS: Record<string, string> = {
+  activos: 'Activos',
+  todos: 'Activos + abandonados',
+  abandonados: 'Solo abandonados',
+}

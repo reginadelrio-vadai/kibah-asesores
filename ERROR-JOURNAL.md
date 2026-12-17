@@ -132,3 +132,9 @@
 - **Causa:** El Sidebar mostraba los items con `permission` solo si `/api/roles/my-permissions` respondía. Si esa consulta fallaba una vez (red, sesión refrescándose), `usePermissions` guardaba `{}` en caché de módulo hasta recargar, y la ruta además respondía 200 con `{}` ante errores. Los items `adminOnly` sí salían porque usan el rol que viene del servidor.
 - **Fix:** El Sidebar muestra todo si `hasFullAccess(role)` sin esperar permisos; `fetchPermissions` regresa `null` en fallo y no se cachea; la ruta responde 500 en error.
 - **Regla:** Nunca cachear un resultado de error como si fuera "sin permisos". Para Dirección/Gerencia, decidir visibilidad con el rol del servidor, no con una consulta del cliente.
+
+## 23. Abandonados de menos: el tag se perdía al cortar `campana` y el conteo leía solo 1,000 filas (2026-12-17)
+- **Error:** Al agregar el filtro de abandonados se reportaron 989 `abandoned` y 2,568 abandonados en total. En Whaapy hay 3,272 contactos con el tag (3,264 `abandoned`); 682 leads abandonados seguían saliendo como activos en el CRM.
+- **Causa:** (1) `origenDesdeTags` guarda los tags en `campana` cortados a 120 caracteres; en contactos con muchos tags, `abandoned` quedaba al final y se cortaba. (2) El conteo por tag se hizo con una sola consulta REST, que Supabase limita a 1,000 filas aunque se pida más (`content-range 0-999/2568`).
+- **Fix:** `campana` guarda todos los tags de Whaapy sin cortar (el de abandono primero). Se igualaron con Whaapy los 4,384 leads cuyo `campana` difería, con respaldo previo de la columna; quedaron 3,250 abandonados, igual que en el embudo de Whaapy.
+- **Regla:** Para contar en Supabase, paginar con `.range()` o usar `count: 'exact'`; nunca confiar en una sola consulta de más de 1,000 filas. Si un dato depende de un texto que se trunca, poner primero lo que se filtra. Para validar un dato que viene de Whaapy, comparar contra Whaapy, no solo contra el CRM.

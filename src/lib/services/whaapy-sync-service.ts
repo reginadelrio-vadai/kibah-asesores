@@ -4,6 +4,7 @@ import { listContacts, listStages, type WhaapyContact } from '@/lib/whaapy/clien
 import { esEtapaCaptacion, getContacto, tieneTagCaptacion } from '@/lib/whaapy/captacion'
 import { esContactoDeCaptacion } from '@/lib/services/captacion-whaapy'
 import { procesarContactoCaptacion } from '@/lib/services/captacion-sync'
+import { esTagAbandono } from '@/lib/utils/abandono'
 import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
 import { aplicarAgentesContactos, aplicarAsignacion } from '@/lib/services/whaapy-asignacion-service'
 import { aplicarDatosContacto, aplicarDatosWhaapy, camposLeadNuevo, type ContactoConDatos } from '@/lib/services/whaapy-datos-lead'
@@ -11,7 +12,6 @@ import { LEAD_ETAPA_APARTADO, LEAD_ETAPA_NUEVO, LEAD_ORIGENES, WHAAPY_AUTO_SYNC_
 
 const ORIGEN_WHAAPY = LEAD_ORIGENES[1]
 const ultimos10 = (tel: string | null | undefined) => (tel ?? '').replace(/\D/g, '').slice(-10)
-const CAMPANA_MAX = 120
 
 /**
  * De dónde llegó el lead: los tags del contacto en Whaapy (juarez, suderman…), sin el de captación.
@@ -23,7 +23,11 @@ export function origenDesdeTags(tags: unknown): string | null {
     .filter((t): t is string => typeof t === 'string' && !!t.trim())
     .map((t) => t.trim())
     .filter((t) => !tieneTagCaptacion({ tags: [t] }))
-  return limpios.length ? Array.from(new Set(limpios)).join(', ').slice(0, CAMPANA_MAX) : null
+  // Todos los tags, sin cortar: el CRM debe quedar igual que Whaapy (antes se cortaba a 120
+  // caracteres y 682 leads perdieron el tag "abandoned"). El de abandonado va primero para verlo rápido.
+  const unicos = Array.from(new Set(limpios))
+  const ordenados = [...unicos.filter(esTagAbandono), ...unicos.filter((t) => !esTagAbandono(t))]
+  return ordenados.length ? ordenados.join(', ') : null
 }
 
 /** Etapas de Leads = embudo de Whaapy sin la etapa "Captación" (esa es de propietarios). */

@@ -2,7 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { CRM_TABLES_013, LEAD_ETAPAS_CERRADAS, OPERACION_ESTATUS } from '@/lib/utils/constants'
 import { calcularReparto, normalizarSocios } from '@/lib/utils/comisiones'
 import { hoyLocal } from '@/lib/utils/fechas'
-import { getPipelineResumen } from '@/lib/dal/leads'
+import { getPipelineResumen } from '@/lib/dal/lead-pipeline'
 import type { MiDiaFinanzas, Operacion } from '@/types/finanzas'
 
 const COLS = 'asesor_id, captador_id, valor_operacion, pct_comision, pct_asesor, pct_director, pct_captacion, socios, estatus, cobrada_at'

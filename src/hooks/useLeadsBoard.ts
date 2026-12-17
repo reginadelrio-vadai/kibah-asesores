@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/utils/api-client'
-import type { KanbanColumna, LeadListItem } from '@/types/leads'
+import { LEAD_ESTADOS } from '@/lib/utils/constants'
+import type { KanbanColumna, LeadEstado, LeadListItem } from '@/types/leads'
 
 export type LeadsVista = 'kanban' | 'lista'
 
@@ -18,6 +19,8 @@ export interface LeadsFiltrosState {
   mensajeDesde: string
   mensajeHasta: string
   chips: string[]
+  /** Activos (sin abandonados), activos + abandonados o solo abandonados. */
+  estado: LeadEstado
 }
 
 export const FILTROS_VACIOS: LeadsFiltrosState = {
@@ -31,6 +34,7 @@ export const FILTROS_VACIOS: LeadsFiltrosState = {
   mensajeDesde: '',
   mensajeHasta: '',
   chips: [],
+  estado: LEAD_ESTADOS.ACTIVOS,
 }
 
 function qs(f: LeadsFiltrosState, vista: LeadsVista, extra: Record<string, string> = {}): string {
@@ -45,6 +49,7 @@ function qs(f: LeadsFiltrosState, vista: LeadsVista, extra: Record<string, strin
   if (f.mensajeDesde) p.set('mensaje_desde', f.mensajeDesde)
   if (f.mensajeHasta) p.set('mensaje_hasta', f.mensajeHasta)
   if (f.chips.length) p.set('chips', f.chips.join(','))
+  if (f.estado !== LEAD_ESTADOS.ACTIVOS) p.set('estado', f.estado)
   return p.toString()
 }
 
@@ -114,5 +119,14 @@ export function useLeadsBoard(filtros: LeadsFiltrosState, vista: LeadsVista) {
     })
   }, [])
 
-  return { columnas, lista, total, hasMoreLista: !!cursor, loading, error, reload, masLista, masColumna, moverLocal }
+  /** Quita la tarjeta en pantalla (p. ej. al abandonarla con el filtro "Activos"). */
+  const quitarLocal = useCallback((leadId: string) => {
+    setColumnas((cols) => cols.map((c) => {
+      const lead = c.leads.find((l) => l.id === leadId)
+      if (!lead) return c
+      return { ...c, leads: c.leads.filter((l) => l.id !== leadId), total: c.total - 1, valor: c.valor - (Number(lead.valor ?? lead.presupuesto) || 0) }
+    }))
+  }, [])
+
+  return { columnas, lista, total, hasMoreLista: !!cursor, loading, error, reload, masLista, masColumna, moverLocal, quitarLocal }
 }

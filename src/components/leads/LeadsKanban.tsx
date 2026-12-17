@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { formatMXNCorto } from '@/lib/utils/fechas'
-import type { KanbanColumna } from '@/types/leads'
+import type { KanbanColumna, LeadListItem } from '@/types/leads'
 import { LeadCard } from './LeadCard'
 
 interface Props {
@@ -11,10 +11,11 @@ interface Props {
   onOpen: (id: string) => void
   onMover: (leadId: string, etapaId: string) => void
   onMas: (etapaId: string) => void
+  onAbandonar: (lead: LeadListItem, abandonar: boolean) => void
 }
 
 /** Pipeline por etapa; se arrastra la tarjeta a otra columna para cambiar la etapa. */
-export function LeadsKanban({ columnas, mostrarAsesor, onOpen, onMover, onMas }: Props) {
+export function LeadsKanban({ columnas, mostrarAsesor, onOpen, onMover, onMas, onAbandonar }: Props) {
   const [sobre, setSobre] = useState<string | null>(null)
 
   return (
@@ -42,7 +43,7 @@ export function LeadsKanban({ columnas, mostrarAsesor, onOpen, onMover, onMas }:
               {monto > 0 && <span className="text-[11px] font-semibold text-text-secondary" title="Valor de los leads en esta etapa">{formatMXNCorto(monto)}</span>}
             </div>
             <div className="flex max-h-[calc(100vh-300px)] min-h-[80px] flex-col gap-2 overflow-y-auto">
-              {leads.map((l) => <LeadCard key={l.id} lead={l} etapa={etapa} mostrarAsesor={mostrarAsesor} onOpen={onOpen} />)}
+              {leads.map((l) => <LeadCard key={l.id} lead={l} etapa={etapa} mostrarAsesor={mostrarAsesor} onOpen={onOpen} onAbandonar={onAbandonar} />)}
               {nextCursor && (
                 <button className="rounded-lg py-1.5 text-xs text-orange hover:bg-bg-primary" onClick={() => onMas(etapa.id)}>
                   Ver más ({total - leads.length})

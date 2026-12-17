@@ -1,3 +1,8 @@
+import type { LEAD_ESTADOS } from '@/lib/utils/constants'
+
+/** Filtro de estado: activos, todos (activos + abandonados) o solo abandonados. */
+export type LeadEstado = (typeof LEAD_ESTADOS)[keyof typeof LEAD_ESTADOS]
+
 /** Etapa del pipeline de leads (misma lista que el embudo de Whaapy). */
 export interface LeadEtapa {
   id: string

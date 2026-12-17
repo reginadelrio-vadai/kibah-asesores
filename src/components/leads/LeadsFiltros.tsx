@@ -1,7 +1,8 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { LEAD_FILTROS, LEAD_FILTRO_LABELS } from '@/lib/utils/constants'
+import { LEAD_ESTADOS, LEAD_ESTADO_LABELS, LEAD_FILTROS, LEAD_FILTRO_LABELS } from '@/lib/utils/constants'
+import type { LeadEstado } from '@/types/leads'
 import { FILTROS_VACIOS, type LeadsFiltrosState } from '@/hooks/useLeadsBoard'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
 import { RangoFechas } from './RangoFechas'
@@ -28,6 +29,14 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
         <select className="kibah-input !w-52" value={filtros.etapa} onChange={(e) => onChange({ ...filtros, etapa: e.target.value })} aria-label="Etapa">
           <option value="">Todas las etapas</option>
           {catalogos.etapas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+        </select>
+        <select
+          className={`kibah-input !w-52 ${filtros.estado !== LEAD_ESTADOS.ACTIVOS ? '!border-orange' : ''}`}
+          value={filtros.estado}
+          onChange={(e) => onChange({ ...filtros, estado: e.target.value as LeadEstado })}
+          aria-label="Estado"
+        >
+          {Object.values(LEAD_ESTADOS).map((s) => <option key={s} value={s}>{LEAD_ESTADO_LABELS[s]}</option>)}
         </select>
         {catalogos.isAdmin && (
           <select className="kibah-input !w-48" value={filtros.asesor} onChange={(e) => onChange({ ...filtros, asesor: e.target.value })} aria-label="Asesor">
@@ -70,7 +79,7 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
             </button>
           )
         })}
-        {(filtros.chips.length > 0 || filtros.q || filtros.etapa || filtros.asesor || conFechas) && (
+        {(filtros.chips.length > 0 || filtros.q || filtros.etapa || filtros.asesor || conFechas || filtros.estado !== LEAD_ESTADOS.ACTIVOS) && (
           <button className="px-2 text-xs text-text-tertiary hover:text-text-primary" onClick={() => onChange(FILTROS_VACIOS)}>
             Limpiar filtros
           </button>

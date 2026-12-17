@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const parsed = leadsQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams))
   if (!parsed.success) return NextResponse.json({ error: 'Filtros inválidos', details: parsed.error.issues }, { status: 400 })
-  const { vista, cursor, etapa, asesor, q, chips, ...fechas } = parsed.data
+  const { vista, cursor, etapa, asesor, q, chips, estado, ...fechas } = parsed.data
 
   const filtros: leadsDal.LeadFiltros = {
     soloAsesorId: auth.isAdmin ? undefined : auth.userId,
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
     mensajeDesde: fechas.mensaje_desde,
     mensajeHasta: fechas.mensaje_hasta,
     chips,
+    estado,
   }
 
   try {

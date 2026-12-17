@@ -17,7 +17,8 @@ import { WhaapySyncButton } from './WhaapySyncButton'
 import { LeadModal, parseLeadTab } from './ficha/LeadModal'
 import { ConversacionesPanel } from './ConversacionesPanel'
 import { formatMXNCorto } from '@/lib/utils/fechas'
-import { LEAD_ETAPAS_CERRADAS } from '@/lib/utils/constants'
+import { LEAD_ESTADOS, LEAD_ETAPAS_CERRADAS } from '@/lib/utils/constants'
+import type { LeadListItem } from '@/types/leads'
 
 
 export function LeadsView() {
@@ -48,6 +49,18 @@ export function LeadsView() {
       if (r.aviso) show(r.aviso, 'warning')
     } catch (e) {
       show(e instanceof Error ? e.message : 'No se pudo mover', 'error')
+    }
+    board.reload()
+  }
+
+  const abandonar = async (lead: LeadListItem, abandonado: boolean) => {
+    // Con "Activos" o "Solo abandonados" la tarjeta deja de cumplir el filtro: se quita de inmediato.
+    if (filtros.estado !== LEAD_ESTADOS.TODOS) board.quitarLocal(lead.id)
+    try {
+      await apiFetch(`/api/leads/${lead.id}/abandono`, { method: 'POST', body: jsonBody({ abandonado }) })
+      show(abandonado ? `${lead.nombre} se fue a abandonados` : `${lead.nombre} se reactivó`)
+    } catch (e) {
+      show(e instanceof Error ? e.message : 'No se pudo guardar', 'error')
     }
     board.reload()
   }
@@ -88,7 +101,7 @@ export function LeadsView() {
       ) : board.loading ? (
         <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-orange" strokeWidth={1.5} /></div>
       ) : vista === 'kanban' ? (
-        <LeadsKanban columnas={board.columnas} mostrarAsesor={catalogos.isAdmin} onOpen={abrir} onMover={mover} onMas={board.masColumna} />
+        <LeadsKanban columnas={board.columnas} mostrarAsesor={catalogos.isAdmin} onOpen={abrir} onMover={mover} onMas={board.masColumna} onAbandonar={abandonar} />
       ) : (
         <LeadsLista leads={board.lista} etapas={catalogos.etapas} total={board.total} hasMore={board.hasMoreLista} mostrarAsesor={catalogos.isAdmin} onOpen={abrir} onMas={board.masLista} />
       )}
