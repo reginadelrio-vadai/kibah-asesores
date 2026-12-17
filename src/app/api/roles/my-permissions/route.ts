@@ -11,6 +11,7 @@ export async function GET() {
     const permissions = await getUserPermissions(user.id)
     return NextResponse.json({ permissions })
   } catch {
-    return NextResponse.json({ permissions: {} })
+    // 500 (no 200 vacío) para que el cliente no guarde "sin permisos" en caché.
+    return NextResponse.json({ error: 'No se pudieron leer los permisos' }, { status: 500 })
   }
 }

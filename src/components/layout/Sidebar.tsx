@@ -50,14 +50,17 @@ export function Sidebar({ role, unreadCount }: { role: UserRole; unreadCount: nu
 
   const isAdmin = hasFullAccess(role)
 
+  // Dirección y Gerencia ven todo por su rol (viene del servidor): no dependen de que cargue la consulta de permisos.
   const isVisible = (item: NavItem) => {
-    if (item.adminOnly) return isAdmin
+    if (isAdmin) return true
+    if (item.adminOnly) return false
     return !item.permission || can(item.permission)
   }
 
   // Ocultar items hasta tener permisos, para no mostrar por un instante los del usuario anterior.
-  const visibleCrm = permsLoading ? [] : getCrmNav(isAdmin).filter(isVisible)
-  const visibleAdmin = permsLoading ? [] : ADMIN_NAV.filter(isVisible)
+  const esperar = permsLoading && !isAdmin
+  const visibleCrm = esperar ? [] : getCrmNav(isAdmin).filter(isVisible)
+  const visibleAdmin = esperar ? [] : ADMIN_NAV.filter(isVisible)
   const closeMobile = () => setMobileOpen(false)
 
   const renderItem = (item: NavItem) => (

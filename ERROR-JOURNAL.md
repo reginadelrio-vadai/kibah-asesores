@@ -126,3 +126,9 @@
 - **Causa:** Se usó una bandera de "cargando" que se prende al inicio del efecto.
 - **Fix:** Guardar en estado el id del lead cuyo refresco ya terminó (`listo`) y derivar en el render `activo && listo !== leadId`; el `setState` solo ocurre en el callback de la promesa.
 - **Regla:** Los estados de "cargando" de un efecto se derivan (comparando con el último id terminado), no se prenden con `setState` al inicio del efecto.
+
+## 22. Director sin Desarrollos/Asesores/Propiedades en el menú (2026-12-16)
+- **Error:** Roberto (rol admin) no veía Desarrollos, Asesores, Propiedades, Calendario… en el menú; sí Finanzas y Roles.
+- **Causa:** El Sidebar mostraba los items con `permission` solo si `/api/roles/my-permissions` respondía. Si esa consulta fallaba una vez (red, sesión refrescándose), `usePermissions` guardaba `{}` en caché de módulo hasta recargar, y la ruta además respondía 200 con `{}` ante errores. Los items `adminOnly` sí salían porque usan el rol que viene del servidor.
+- **Fix:** El Sidebar muestra todo si `hasFullAccess(role)` sin esperar permisos; `fetchPermissions` regresa `null` en fallo y no se cachea; la ruta responde 500 en error.
+- **Regla:** Nunca cachear un resultado de error como si fuera "sin permisos". Para Dirección/Gerencia, decidir visibilidad con el rol del servidor, no con una consulta del cliente.

@@ -17,14 +17,15 @@ export function clearPermissionsCache() {
   cache = null
 }
 
-async function fetchPermissions(): Promise<Record<string, boolean>> {
+/** null = la consulta falló: no se guarda en caché, para reintentar en la siguiente carga. */
+async function fetchPermissions(): Promise<Record<string, boolean> | null> {
   try {
     const r = await fetch('/api/roles/my-permissions', { cache: 'no-store' })
-    if (!r.ok) return {}
+    if (!r.ok) return null
     const data = await r.json()
-    return data.permissions ?? {}
+    return data.permissions ?? null
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -57,8 +58,8 @@ export function usePermissions(): UsePermissionsReturn {
       setLoading(true)
       const perms = await fetchPermissions()
       if (cancelled) return
-      cache = { userId: user.id, permissions: perms }
-      setPermissions(perms)
+      if (perms) cache = { userId: user.id, permissions: perms }
+      setPermissions(perms ?? {})
       setLoading(false)
     }
 
@@ -79,8 +80,8 @@ export function usePermissions(): UsePermissionsReturn {
           setLoading(true)
           fetchPermissions().then((perms) => {
             if (cancelled) return
-            cache = { userId: newUserId, permissions: perms }
-            setPermissions(perms)
+            if (perms) cache = { userId: newUserId, permissions: perms }
+            setPermissions(perms ?? {})
             setLoading(false)
           })
         }
