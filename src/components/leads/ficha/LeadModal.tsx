@@ -111,6 +111,7 @@ export function LeadModal({ leadId, catalogos, onClose, onChanged, toast, tabIni
           aria-label="Asesor"
         >
           <option value="">Sin asignar</option>
+          {lead.asesor_id && !catalogos.asesores.some((a) => a.id === lead.asesor_id) && <option value={lead.asesor_id}>{lead.asesor_nombre ?? 'Asesor actual'}</option>}
           {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </select>
       )}

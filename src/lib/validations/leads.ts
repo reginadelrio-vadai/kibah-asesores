@@ -110,3 +110,9 @@ export const desarrolloLigaSchema = z.object({
 export const whatsappSendSchema = z.object({
   content: z.string().trim().min(1, { message: 'Escribe un mensaje' }).max(4000),
 })
+
+/** Panel "Equipo de leads": meter o sacar a un usuario de las listas de asesores. */
+export const equipoLeadsSchema = z.object({
+  id: uuid,
+  en_leads: z.boolean(),
+})

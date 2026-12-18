@@ -16,6 +16,7 @@ import {
   BarChart3,
   Percent,
   CalendarCheck,
+  UserCheck,
   type LucideIcon,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/utils/constants'
@@ -56,6 +57,7 @@ export const ADMIN_NAV: NavItem[] = [
   // La página /dashboard/admin/carga-masiva sigue existiendo; para volver a mostrarla, agregar aquí
   // { label: 'Carga Masiva', href: '/dashboard/admin/carga-masiva', icon: Upload, permission: 'carga_masiva.view' }.
   { label: 'Asesores', href: ROUTES.ADMIN_ASESORES, icon: Users, permission: 'asesores.view' },
+  { label: 'Equipo de leads', href: ROUTES.ADMIN_EQUIPO_LEADS, icon: UserCheck, adminOnly: true },
   { label: 'Roles', href: ROUTES.ADMIN_ROLES, icon: Shield, adminOnly: true },
   { label: 'Columnas', href: ROUTES.ADMIN_COLUMNAS, icon: Columns3, permission: 'columnas.view' },
   { label: 'Webhooks', href: ROUTES.ADMIN_WEBHOOKS, icon: Webhook, permission: 'webhooks.view' },

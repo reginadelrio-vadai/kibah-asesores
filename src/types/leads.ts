@@ -179,3 +179,12 @@ export interface ChatMensaje {
   mediaUrl: string | null
   timestamp: string
 }
+
+/** Usuario en el panel "Equipo de leads": en_leads = sale en las listas de asesores. */
+export interface MiembroEquipo {
+  id: string
+  full_name: string | null
+  email: string | null
+  role: string | null
+  en_leads: boolean
+}

@@ -109,6 +109,7 @@ export const ROUTES = {
   ADMIN_FINANZAS: '/dashboard/admin/finanzas',
   ADMIN_MARKETING: '/dashboard/admin/marketing',
   ADMIN_REPARTO: '/dashboard/admin/reparto',
+  ADMIN_EQUIPO_LEADS: '/dashboard/admin/equipo-leads',
 } as const
 
 /** Roles de `profiles.role`. Director se guarda como 'admin' por compatibilidad. */
