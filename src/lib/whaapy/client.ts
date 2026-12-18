@@ -113,6 +113,17 @@ export async function listContacts(cursor?: string | null, orden: 'todos' | 'rec
   return whaapyFetch<ContactsPage>(`/contacts/v1?${qs.toString()}`)
 }
 
+/** Contactos asignados a un agente de Whaapy (POST /contacts/v1/search), de 100 en 100. */
+export async function searchContactsPorAgente(agenteId: string, cursor?: string | null): Promise<ContactsPage> {
+  const body: Record<string, unknown> = { filters: { assigned_agent_id: agenteId }, limit: 100 }
+  if (cursor) body.cursor = cursor
+  const res = await whaapyFetch<Partial<ContactsPage>>('/contacts/v1/search', { method: 'POST', body: JSON.stringify(body) })
+  return {
+    contacts: Array.isArray(res.contacts) ? res.contacts : [],
+    pagination: { has_more: res.pagination?.has_more === true, next_cursor: res.pagination?.next_cursor ?? null },
+  }
+}
+
 export async function findContactByPhone(phone: string): Promise<WhaapyContact | null> {
   const res = await whaapyFetch<ContactsPage>('/contacts/v1/search', {
     method: 'POST',

@@ -86,7 +86,7 @@ export function LeadsView() {
               <button className={`rounded-md px-2.5 py-1.5 ${vista === 'kanban' ? 'bg-orange text-white' : 'text-text-secondary'}`} onClick={() => setVista('kanban')} aria-label="Vista kanban"><KanbanSquare className="h-4 w-4" strokeWidth={1.5} /></button>
               <button className={`rounded-md px-2.5 py-1.5 ${vista === 'lista' ? 'bg-orange text-white' : 'text-text-secondary'}`} onClick={() => setVista('lista')} aria-label="Vista conversaciones" title="Conversaciones"><MessagesSquare className="h-4 w-4" strokeWidth={1.5} /></button>
             </div>
-            {catalogos.isAdmin && catalogos.whaapy && <WhaapySyncButton onDone={board.reload} toast={show} />}
+            {catalogos.whaapy && <WhaapySyncButton onDone={board.reload} toast={show} soloMios={!catalogos.isAdmin} />}
             <button className="kibah-btn-primary" onClick={() => setCreando(true)}><Plus className="h-4 w-4" strokeWidth={1.5} />Nuevo lead</button>
           </>
         }

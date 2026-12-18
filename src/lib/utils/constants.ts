@@ -248,6 +248,8 @@ export const WHAAPY_CORREOS_ALIAS: Readonly<Record<string, string>> = {
 }
 /** Páginas de 100 contactos por cada llamada a "Sincronizar" (límite de 100 requests/min). */
 export const WHAAPY_SYNC_MAX_PAGES = 10
+/** Asesores ("Sincronizar mis leads"): mínimo entre dos corridas del mismo usuario, para no agotar el límite de Whaapy. */
+export const WHAAPY_SYNC_ASESOR_MIN_MS = 3 * 60 * 1000
 /** Leads: sincronización automática de los contactos recientes al abrir y cada 5 min. */
 export const WHAAPY_AUTO_SYNC_MS = 5 * 60 * 1000
 /** Mínimo entre dos sincronizaciones automáticas en el servidor (varios asesores con Leads abierto). */

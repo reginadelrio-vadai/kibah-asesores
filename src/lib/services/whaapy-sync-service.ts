@@ -46,13 +46,13 @@ export interface SyncResultado {
   nextCursor: string | null
 }
 
-interface PaginaCtx {
+export interface PaginaCtx {
   etapaPorWhaapy: Map<string, string>
   /** Lead creado a mano (sin contacto de Whaapy) con ese teléfono, para ligarlo. */
   ligarPorTelefono: (telefono: string | null) => Promise<string | null>
 }
 
-interface PaginaResultado {
+export interface PaginaResultado {
   creados: number
   actualizados: number
   ligados: number
@@ -60,7 +60,7 @@ interface PaginaResultado {
 }
 
 /** Crea, liga o actualiza los leads de una página de contactos de Whaapy y les pasa sus datos. */
-async function procesarPagina(contacts: WhaapyContact[], ctx: PaginaCtx): Promise<PaginaResultado> {
+export async function procesarPagina(contacts: WhaapyContact[], ctx: PaginaCtx): Promise<PaginaResultado> {
   const r: PaginaResultado = { creados: 0, actualizados: 0, ligados: 0, notas: 0 }
   // Leads = contactos en el embudo SIN el tag de captación ni en la etapa "Captación" (propietarios).
   const enEmbudo = contacts.filter((c) => c.funnel_stage?.id && !tieneTagCaptacion(c) && !esEtapaCaptacion(c.funnel_stage.name))
@@ -103,7 +103,7 @@ async function procesarPagina(contacts: WhaapyContact[], ctx: PaginaCtx): Promis
   return r
 }
 
-async function mapaEtapas(): Promise<Map<string, string>> {
+export async function mapaEtapas(): Promise<Map<string, string>> {
   const etapas = await getEtapas()
   return new Map(etapas.filter((e) => e.whaapy_stage_id).map((e) => [e.whaapy_stage_id as string, e.id]))
 }
