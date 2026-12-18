@@ -12,6 +12,17 @@ export interface MapaAgentes {
   usuarios: Map<string, string>
   /** agentes de Whaapy que no tienen usuario en el CRM (ni por correo ni por nombre) */
   sinUsuario: string[]
+  /** usuarios del CRM en el equipo de leads: solo a ellos se les pasan leads desde Whaapy */
+  equipo: Set<string>
+}
+
+/**
+ * Usuario del CRM al que Whaapy le pasa el lead: solo si está en el equipo de leads.
+ * Si el agente de Whaapy está fuera del equipo, el lead se queda con el asesor que ya tenía.
+ */
+export function usuarioEntrante(mapa: MapaAgentes, agenteId: string | null | undefined): string | undefined {
+  const userId = agenteId ? mapa.usuarios.get(agenteId) : undefined
+  return userId && mapa.equipo.has(userId) ? userId : undefined
 }
 
 /** Cruza los agentes de Whaapy con los usuarios del CRM: primero por correo, luego por nombre completo. */
@@ -28,7 +39,7 @@ export async function mapearAgentes(): Promise<MapaAgentes> {
     if (userId) usuarios.set(a.id, userId)
     else sinUsuario.push(a.nombre || a.email || a.id)
   }
-  return { usuarios, sinUsuario }
+  return { usuarios, sinUsuario, equipo: new Set(perfiles.filter((p) => p.en_leads).map((p) => p.id)) }
 }
 
 export interface AsignacionResultado {
@@ -52,7 +63,7 @@ export async function sincronizarAsignaciones(): Promise<AsignacionResultado> {
     const res = await listConversacionesPagina(pagina * WHAAPY_ASIGNACION_PAGINA, WHAAPY_ASIGNACION_PAGINA)
     conversaciones += res.lista.length
     for (const c of res.lista) {
-      const userId = c.agenteId ? mapa.usuarios.get(c.agenteId) : undefined
+      const userId = usuarioEntrante(mapa, c.agenteId)
       const tel = ultimos10(c.telefono)
       if (userId && tel.length === 10 && !asesorPorTel.has(tel)) asesorPorTel.set(tel, userId)
     }
@@ -79,9 +90,10 @@ export async function aplicarAsignacion(agenteId: string | null, contactId: stri
     (contactId ? await leadsDal.findLeadByWhaapyContact(contactId) : null) ??
     (telefono ? await leadsDal.findLeadByTelefono(telefono) : null)
   if (!lead) return 'sin lead'
-  const { usuarios } = await mapearAgentes()
-  const userId = usuarios.get(agenteId)
-  if (!userId) return 'agente sin usuario en el CRM'
+  const mapa = await mapearAgentes()
+  if (!mapa.usuarios.get(agenteId)) return 'agente sin usuario en el CRM'
+  const userId = usuarioEntrante(mapa, agenteId)
+  if (!userId) return 'agente fuera del equipo de leads'
   if (lead.asesor_id === userId) return 'sin cambios'
   await leadsDal.updateLead(lead.id, { asesor_id: userId })
   return 'asesor asignado'
@@ -104,12 +116,12 @@ export async function aplicarAgentesContactos(
 ): Promise<number> {
   const conAgente = contactos.filter((c) => c.assigned_agent_id)
   if (conAgente.length === 0) return 0
-  const { usuarios } = await mapearAgentes()
+  const mapa = await mapearAgentes()
   const porContacto = new Map(leads.map((l) => [l.whaapy_contact_id, l]))
   const porAsesor = new Map<string, string[]>()
   for (const c of conAgente) {
     const lead = porContacto.get(c.id)
-    const userId = usuarios.get(c.assigned_agent_id as string)
+    const userId = usuarioEntrante(mapa, c.assigned_agent_id)
     if (!lead || !userId || lead.asesor_id === userId) continue
     porAsesor.set(userId, [...(porAsesor.get(userId) ?? []), lead.id])
   }

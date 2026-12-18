@@ -3,7 +3,7 @@ import { findContactByPhone, whaapyConfigurado } from '@/lib/whaapy/client'
 import { getContactoDetalle, getConversacion } from '@/lib/whaapy/leads-extra'
 import { aplicarDatosWhaapy } from '@/lib/services/whaapy-datos-lead'
 import { etapaLocal, origenDesdeTags } from '@/lib/services/whaapy-sync-service'
-import { mapearAgentes } from '@/lib/services/whaapy-asignacion-service'
+import { mapearAgentes, usuarioEntrante } from '@/lib/services/whaapy-asignacion-service'
 import { crearOperacionDesdeLead } from '@/lib/services/operacion-service'
 import { LEAD_ETAPA_APARTADO } from '@/lib/utils/constants'
 import type { Lead } from '@/types/leads'
@@ -75,6 +75,5 @@ async function asesorDeConversacion(conversacionId: string): Promise<string | nu
 }
 
 async function usuarioDeAgente(agenteId: string): Promise<string | null> {
-  const { usuarios } = await mapearAgentes()
-  return usuarios.get(agenteId) ?? null
+  return usuarioEntrante(await mapearAgentes(), agenteId) ?? null
 }

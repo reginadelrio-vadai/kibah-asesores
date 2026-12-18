@@ -5,11 +5,13 @@ export interface PerfilBasico {
   id: string
   email: string | null
   full_name: string | null
+  /** Está en el equipo de leads (Admin → Equipo de leads). */
+  en_leads: boolean
 }
 
 /** Usuarios del CRM (id, correo y nombre), para cruzarlos con sistemas externos. */
 export async function getPerfilesBasicos(): Promise<PerfilBasico[]> {
-  const { data, error } = await createAdminClient().from('profiles').select('id, email, full_name')
+  const { data, error } = await createAdminClient().from('profiles').select('id, email, full_name, en_leads')
   if (error) throw new Error(error.message)
   return (data ?? []) as PerfilBasico[]
 }
