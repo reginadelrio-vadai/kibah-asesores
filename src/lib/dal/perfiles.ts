@@ -19,3 +19,14 @@ export async function getNombrePerfil(id: string): Promise<string | null> {
   if (error) throw new Error(error.message)
   return (data as { full_name: string | null } | null)?.full_name ?? null
 }
+
+/** Usuarios activos a los que se les puede asignar un lead, Dirección y Gerencia incluidas. */
+export async function getUsuariosAsignables(): Promise<{ id: string; full_name: string | null }[]> {
+  const { data, error } = await createAdminClient()
+    .from('profiles')
+    .select('id, full_name')
+    .eq('is_active', true)
+    .order('full_name')
+  if (error) throw new Error(error.message)
+  return (data ?? []) as { id: string; full_name: string | null }[]
+}

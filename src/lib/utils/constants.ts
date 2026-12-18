@@ -237,6 +237,14 @@ export const EXPEDIENTE_CATEGORIAS: Record<string, string> = {
 // ── Whaapy (API de WhatsApp / Meta) ──────────────────────────────
 export const WHAAPY_API_URL = 'https://api.whaapy.com'
 export const WHAAPY_APP_URL = 'https://app.whaapy.com'
+/**
+ * Usuarios cuyo correo en Whaapy no es el del CRM: correo en Whaapy → correo en el CRM.
+ * Sin esto sus conversaciones no se les asignan (el cruce es por correo y luego por nombre).
+ */
+export const WHAAPY_CORREOS_ALIAS: Readonly<Record<string, string>> = {
+  'inakikibah@gmail.com': 'inaki.gonzalez@kibah.com.mx',
+  'roberto.martinezln@gmail.com': 'admin@kibah.com.mx',
+}
 /** Páginas de 100 contactos por cada llamada a "Sincronizar" (límite de 100 requests/min). */
 export const WHAAPY_SYNC_MAX_PAGES = 10
 /** Leads: sincronización automática de los contactos recientes al abrir y cada 5 min. */

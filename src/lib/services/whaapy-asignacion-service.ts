@@ -1,7 +1,7 @@
 import * as leadsDal from '@/lib/dal/leads'
 import { getPerfilesBasicos } from '@/lib/dal/perfiles'
 import { listAgentes, listConversacionesPagina } from '@/lib/whaapy/leads-extra'
-import { WHAAPY_ASIGNACION_MAX_PAGES, WHAAPY_ASIGNACION_PAGINA } from '@/lib/utils/constants'
+import { WHAAPY_ASIGNACION_MAX_PAGES, WHAAPY_ASIGNACION_PAGINA, WHAAPY_CORREOS_ALIAS } from '@/lib/utils/constants'
 
 const ultimos10 = (tel: string | null | undefined) => (tel ?? '').replace(/\D/g, '').slice(-10)
 const normal = (s: string | null | undefined) =>
@@ -22,7 +22,9 @@ export async function mapearAgentes(): Promise<MapaAgentes> {
   const usuarios = new Map<string, string>()
   const sinUsuario: string[] = []
   for (const a of agentes) {
-    const userId = (a.email && porEmail.get(normal(a.email))) || (a.nombre && porNombre.get(normal(a.nombre))) || null
+    const email = normal(a.email)
+    const alias = normal(WHAAPY_CORREOS_ALIAS[email])
+    const userId = (email && porEmail.get(email)) || (alias && porEmail.get(alias)) || (a.nombre && porNombre.get(normal(a.nombre))) || null
     if (userId) usuarios.set(a.id, userId)
     else sinUsuario.push(a.nombre || a.email || a.id)
   }

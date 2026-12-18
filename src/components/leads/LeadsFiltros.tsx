@@ -1,11 +1,14 @@
 'use client'
 
-import { Search } from 'lucide-react'
+import { Search, User, Users } from 'lucide-react'
 import { LEAD_ESTADOS, LEAD_ESTADO_LABELS, LEAD_FILTROS, LEAD_FILTRO_LABELS } from '@/lib/utils/constants'
 import type { LeadEstado } from '@/types/leads'
 import { FILTROS_VACIOS, type LeadsFiltrosState } from '@/hooks/useLeadsBoard'
 import type { LeadsCatalogos } from '@/hooks/useLeadsCatalogos'
 import { RangoFechas } from './RangoFechas'
+
+const seg = (on: boolean) =>
+  `flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${on ? 'bg-orange text-white' : 'text-text-secondary hover:text-text-primary'}`
 
 interface Props {
   filtros: LeadsFiltrosState
@@ -16,6 +19,7 @@ interface Props {
 export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
   const chips = Object.values(LEAD_FILTROS).filter((c) => c !== LEAD_FILTROS.SIN_ASIGNAR || catalogos.isAdmin)
   const conFechas = [filtros.creadoDesde, filtros.creadoHasta, filtros.actividadDesde, filtros.actividadHasta, filtros.mensajeDesde, filtros.mensajeHasta].some(Boolean)
+  const mios = !!filtros.asesor && filtros.asesor === catalogos.userId
   const toggle = (c: string) =>
     onChange({ ...filtros, chips: filtros.chips.includes(c) ? filtros.chips.filter((x) => x !== c) : [...filtros.chips, c] })
 
@@ -39,10 +43,25 @@ export function LeadsFiltros({ filtros, onChange, catalogos }: Props) {
           {Object.values(LEAD_ESTADOS).map((s) => <option key={s} value={s}>{LEAD_ESTADO_LABELS[s]}</option>)}
         </select>
         {catalogos.isAdmin && (
-          <select className="kibah-input !w-48" value={filtros.asesor} onChange={(e) => onChange({ ...filtros, asesor: e.target.value })} aria-label="Asesor">
-            <option value="">Todos los asesores</option>
-            {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-          </select>
+          <>
+            <div className="flex rounded-lg border border-border-primary p-0.5" role="group" aria-label="De quién">
+              <button type="button" className={seg(!filtros.asesor)} onClick={() => onChange({ ...filtros, asesor: '' })}>
+                <Users className="h-4 w-4" strokeWidth={1.5} />Todos
+              </button>
+              <button type="button" className={seg(mios)} onClick={() => onChange({ ...filtros, asesor: catalogos.userId })}>
+                <User className="h-4 w-4" strokeWidth={1.5} />Mis leads
+              </button>
+            </div>
+            <select
+              className={`kibah-input !w-48 ${filtros.asesor && !mios ? '!border-orange' : ''}`}
+              value={filtros.asesor}
+              onChange={(e) => onChange({ ...filtros, asesor: e.target.value })}
+              aria-label="Asesor"
+            >
+              <option value="">Todos los asesores</option>
+              {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.id === catalogos.userId ? `${a.nombre} (yo)` : a.nombre}</option>)}
+            </select>
+          </>
         )}
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2">

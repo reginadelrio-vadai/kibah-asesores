@@ -71,13 +71,15 @@ export function LeadsView() {
   const totalKanban = board.columnas.reduce((a, c) => a + c.total, 0)
   const cerradas: readonly string[] = LEAD_ETAPAS_CERRADAS
   const valorPipeline = board.columnas.filter((c) => !cerradas.includes(c.etapa.id)).reduce((a, c) => a + c.valor, 0)
+  const asesorSel = catalogos.asesores.find((a) => a.id === filtros.asesor)
+  const alcance = !catalogos.isAdmin || filtros.asesor === catalogos.userId ? 'asignados a ti' : asesorSel ? `de ${asesorSel.nombre}` : 'en total'
   const valorTxt = vista === 'kanban' && valorPipeline > 0 ? ` · ${formatMXNCorto(valorPipeline)} en pipeline` : ''
 
   return (
     <div>
       <PageHeader
         title="Leads"
-        subtitle={chats ? 'Conversaciones de WhatsApp' : `Pipeline · ${catalogos.etapas.length} etapas · ${vista === 'kanban' ? totalKanban : board.total} prospectos ${catalogos.isAdmin ? 'en total' : 'asignados a ti'}${valorTxt}`}
+        subtitle={chats ? 'Conversaciones de WhatsApp' : `Pipeline · ${catalogos.etapas.length} etapas · ${vista === 'kanban' ? totalKanban : board.total} prospectos ${alcance}${valorTxt}`}
         actions={
           <>
             <div className="flex rounded-lg border border-border-primary p-0.5">
